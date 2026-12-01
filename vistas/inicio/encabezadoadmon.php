@@ -40,19 +40,19 @@
 <main>
   <h1 class="visually-hidden">RUPE</h1>
 
-  <div class="container fixed-top shadow" style="background-color: #387BA7;">
-    <header class="d-flex flex-wrap justify-content-center py-1 mb-0 border-bottom">
-      <a href="/" class="d-flex align-items-center mb-3 mb-md-2 me-md-auto text-dark text-decoration-none">        
-        <span class="fs-4 display-8 fw-bold text-white">RUPE</span>
+  <div class="w-100 fixed-top shadow-sm" style="background-color: #387BA7;">
+    <header class="d-flex flex-wrap justify-content-center py-2 mb-2 border-bottom">
+      <a href="/RUPE/index.php?c=perfiladministrador&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">        
+        <span class="fs-1 ms-3 display-5 fw-bold text-white">RUPE</span>
       </a>
 
       <ul class="nav nav-pills">        
-        <li class="nav-item"><a href="/RUPE/index.php?c=perfiladministrador&a=Inicio" class="nav-link text-white">Perfil</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-white">Catálogo Mascotas</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-white">Control Usuarios</a></li>
-        <li class="nav-item"><a href="#" class="nav-link text-white">Auditoría</a></li>
+        <li class="nav-item"><a href="/RUPE/index.php?c=perfiladministrador&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
+        <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Catálogo Mascotas</a></li>
+        <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Control Usuarios</a></li>
+        <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Auditoría</a></li>
         <li class="nav-item"><a href="/RUPE/index.php?c=cerrarsesion&a=Inicio" class="nav-link text-white" 
-        onclick="return confirm('¿Seguro de cerrar sesión?');">Cerrar Sesión</a></li>
+        onclick="return confirm('¿Seguro de cerrar sesión?');" style="font-size: 1.5rem;">Cerrar Sesión</a></li>
       </ul>
     </header>
   </div>

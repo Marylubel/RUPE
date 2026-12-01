@@ -73,7 +73,7 @@
          </form>
      </div>
  </div>
- <!-- VENTANA EMERGENTE PARA EL ADMINISTRADOR -->
+ <!-- Ventana para autorización del responsable cuando es administrador quien crea su cuenta -->
  <div class="modal fade" id="modalAdmin" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
      <div class="modal-dialog modal-dialog-centered">
          <div class="modal-content border-0 shadow">

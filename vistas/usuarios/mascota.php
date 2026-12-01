@@ -34,7 +34,7 @@
                 <input type="hidden" name="id_mascota" value="<?= htmlspecialchars($mascota['id_mascota']  ?? ''); ?>">
 
                 <section class="py-5">
-                    <div class="col-md-8 mx-auto bg-white p-3 rounded border shadow-sm">
+                    <div class="col-md-8 mx-auto bg-white p-4 rounded border shadow-sm">
 
                         <!-- Espacio Foto e información de la Mascota  -->
                         <div class="row align-items-center justify-content-center g-3">
@@ -69,9 +69,14 @@
                     <!-- Primera línea del formulario -->
                     <div class="row g-4">
                         <div class="col-md-4">
-                            <label for="nombre" class="form-label">Nombre de su Mascota</label>
-                            <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Pequitas" value="<?= htmlspecialchars($mascota['nombre'] ?? ''); ?>">
+                            <label for="nombre" class="form-label">Nombre de su Mascota *</label>
+                            <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Pequitas" maxlength="50" required
+                                value="<?= htmlspecialchars($mascota['nombre'] ?? ''); ?>">
+                            <div id="nombreError" class="text-danger small mt-1" style="display:none;">
+                                Solo se permiten letras, números y espacios (no símbolos).
+                            </div>
                         </div>
+
                         <div class="col-md-3">
                             <label for="id_especie" class="form-label fw-semibold">Especie</label>
                             <select id="id_especie" name="id_especie" class="form-select" onchange="cargarRazasPorEspecie()" required>
@@ -139,7 +144,7 @@
                                 <option value="" <?= empty($colorGuardado) ? 'selected' : '' ?> disabled>Seleccione color</option>
                                 <?php foreach ($colores as $c): ?>
                                     <option value="<?= $c ?>" <?= ($colorGuardado === $c) ? 'selected' : '' ?>><?= $c ?></option>
-                                <?php endforeach; ?>                                
+                                <?php endforeach; ?>
                             </select>
                         </div>
 
@@ -153,7 +158,7 @@
                                 <option value="" <?= empty($tamanoGuardado) ? 'selected' : '' ?> disabled>Seleccione...</option>
                                 <?php foreach ($tamanos as $t): ?>
                                     <option value="<?= $t ?>" <?= ($tamanoGuardado === $t) ? 'selected' : '' ?>><?= $t ?></option>
-                                <?php endforeach; ?>                                
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-2">
@@ -196,14 +201,41 @@
 
     //Visualizar foto de la mascota
     function visualizarFotoMascota(input) {
-        if (input.files && input.files) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('img-visualizacion-mascota').src = e.target.result;
-            };
-            reader.readAsDataURL(input.files);
+        const errorFoto = document.getElementById('errorFoto');
+        input.classList.remove('is-invalid');
+        if (errorFoto) errorFoto.style.display = 'none';
+
+        if (input.files || input.files) return;
+
+        const archivo = input.files;
+        const permitidos = ['image/jpeg', 'image/png'];
+        const extensionValida = /\.(jpg|jpeg|png)$/i.test(archivo.name);
+
+        if (!permitidos.includes(archivo.type) || !extensionValida) {
+            input.classList.add('is-invalid');
+            if (errorFoto) {
+                errorFoto.textContent = 'Formato no permitido. Solo se permiten JPG y PNG.';
+                errorFoto.style.display = 'block';
+            }
+            input.value = '';
+            return;
         }
+        if (archivo.size > 2 * 1024 * 1024) {
+            input.classList.add('is-invalid');
+            if (errorFoto) {
+                errorFoto.textContent = 'El archivo es demasiado grande. Máximo 2MB.';
+                errorFoto.style.display = 'block';
+            }
+            input.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('img-visualizacion-mascota').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files);
     }
+
     //para visualizar razas despues de seleccionar especie
     function cargarRazasPorEspecie() {
         const especieId = document.getElementById('id_especie').value;
@@ -249,6 +281,36 @@
             document.getElementById('foto_referencia_raza').src = opcion.dataset.foto;
         }
     }
+    //validar nombre de la mascota
+    const inputNombre = document.getElementById('nombre');
+    const errorNombre = document.getElementById('nombreError');
+
+    if (inputNombre && errorNombre) {
+        const regexMascota = /[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s]/g;
+
+        inputNombre.addEventListener('input', function() {
+            if (regexMascota.test(inputNombre.value)) {
+                this.value = this.value.replace(regexMascota, '');
+                this.classList.add('is-invalid');
+                errorNombre.textContent = 'Solo se permiten letras, números y espacios (no símbolos).';
+                errorNombre.style.display = 'block';
+            } else {
+                this.classList.remove('is-invalid');
+                errorNombre.style.display = 'none';
+            }
+        });
+
+        inputNombre.addEventListener('blur', function() {
+            this.classList.remove('is-invalid');
+            errorNombre.style.display = 'none';
+            if (this.value.trim() === '') {
+                this.value = this.value.trim()
+                    .toLocaleUpperCase('es-MX')
+                    .replace(/(^|\s)([a-záéíóúñü])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
+            }
+        });
+    }
+    
     //Para que no haya signos negativos en el peso
     const inputPeso = document.getElementById('peso_aprox');
     if (inputPeso) {
@@ -256,7 +318,7 @@
             if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
         });
     }
-    
+
     window.addEventListener('load', function() {
         const selectEspecie = document.getElementById('id_especie');
         if (selectEspecie && selectEspecie.value !== '') {

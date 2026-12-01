@@ -1,5 +1,4 @@
 <?php
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -21,29 +20,32 @@ class PersonalusuarioControlador
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
         header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
 
-
-        if(!isset($_SESSION['id_usuario'])){
+        if (!isset($_SESSION['id_usuario'])) {
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-        //Para evitar regresar a la sesión
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Cache-Control: post-check=0, pre-check=0", false);
-        header("Pragma: no-cache");
-
+        //Para validar y se consume el permiso de un solo uso al dar click en atras y adelante
+        if (empty($_SESSION['permitir_edicion'])) {
+            header("Location: /RUPE/index.php?c=perfilusuario&a=Inicio");
+            exit();
+        }
+        unset($_SESSION['permitir_edicion']);
+        
         $rol = 'usuario';
         // Carga dinámica de estados directo desde la BD para la vista
         $listaEstados = $this->modelo->obtenerEstados() ?? [];
+
         //Se recuperan los datos del perfil del usuario para mostrarlos en la vista.        
         $perfil = $this->modelo->obtenerDatosPerfil($_SESSION['id_usuario']);
         $listaMunicipios = [];
         $listaColonias = [];
 
-        if (!empty($perfil['id_estado'])){
+        if (!empty($perfil['id_estado'])) {
             $listaMunicipios = $this->modelo->obtenerMunicipiosPorEstado($perfil['id_estado']) ?? [];
         }
-        if (!empty($perfil['alcaldia_mpio'])){
+        if (!empty($perfil['alcaldia_mpio'])) {
             $listaColonias = $this->modelo->obtenerColoniasPorAlcaldias($perfil['alcaldia_mpio']) ?? [];
         }
 
@@ -74,9 +76,13 @@ class PersonalusuarioControlador
 
     public function editar()
     {
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id_usuario = $_SESSION['id_usuario'] ?? null;
-            if (!$id_usuario){
+            if (!$id_usuario) {
                 header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
                 exit();
             }
@@ -92,8 +98,12 @@ class PersonalusuarioControlador
             $genero = $_POST['sexo'] ?? '';
 
             //validar que la edad sea positiva
-            $edad = filter_input(INPUT_POST, 'edad', FILTER_VALIDATE_INT, 
-            ['options' => ['min_range' =>1, 'max_range' => 120]]) ?: null;
+            $edad = filter_input(
+                INPUT_POST,
+                'edad',
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 18, 'max_range' => 99]]
+            ) ?: null;
 
             $calle = mb_convert_case(trim($_POST['calle'] ?? ''), MB_CASE_TITLE, 'UTF-8');
             $numint = mb_strtoupper(trim($_POST['numint'] ?? ''), 'UTF-8');
@@ -102,30 +112,110 @@ class PersonalusuarioControlador
             // Recibe los datos de colonia y codigo postal
             $colonia_nombre = $_POST['colonia_nombre'] ?? '';
             $codigo_postal = trim($_POST['codigo_postal'] ?? $_POST['codigo_id'] ?? '');
-            
+
+            //Valida el código postal en el servidor para evitar que se envíen datos incorrectos
+            if ($codigo_postal !== '' && !preg_match('/^\d{5}$/', $codigo_postal)) {
+                $_SESSION['error_perfil'] = "Código postal inválido";
+                header("Location: " . $_SERVER['PHP_SELF']);
+                exit();
+            }
+
             //Verificar que el usuario tiene perfil            
             $perfilActual = $this->modelo->obtenerDatosPerfil($id_usuario);
             $rutaWebFoto = $perfilActual['foto'] ?? $_SESSION['usuario_foto'] ?? "/RUPE/assets/fotos/avatar-de-perfil.png";
-            
-            // Subida de imagen
-            //$rutaWebFoto = $_SESSION['usuario_foto'] ?? "/RUPE/assets/fotos/avatar-de-perfil.png";
-            if (!empty($_FILES['foto']['name']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
-                $nombreFoto = time() . "_" . preg_replace("/[^a-zA-Z0-9.\-_]/", "", $_FILES['foto']['name']);
+
+            //validar si subió foto nueva
+            $noFotoNueva = empty($_FILES['foto']['name']) || $_FILES['foto']['error'] !== UPLOAD_ERR_OK;
+
+            //Verifica si el formulario esta vacio al ingresar datos por primera vez
+            $vacio = ($nombre === '' && $ap_pat === '' && $ap_mat === '' && $curp === '' && $telefono === ''
+                && $ocupacion === '' && $genero === '' && empty($edad) && $calle === '' && $numint === '' &&
+                $numext === '' && $colonia_nombre === '' && $codigo_postal === '' && $noFotoNueva);
+
+            $normalizar = function ($valor) {
+                return mb_strtolower(trim((string)$valor), 'UTF-8');
+            };
+
+            //Verifica si el perfil tenía datos y si se modificó o no
+            $noCambios = false;
+            if ($perfilActual && $noFotoNueva) {
+                $colActual = $perfilActual['nombre_col'] ?? $perfilActual['nombre_colonia'] ?? '';
+                $genActual = $perfilActual['genero'] ?? $perfilActual['sexo'] ?? '';
+
+                $cpRawActual = trim((string)($perfilActual['codigo_postal'] ?? ''));
+                $cpActual    = ($cpRawActual !== '' && $cpRawActual !== '00000') ? str_pad($cpRawActual, 5, '0', STR_PAD_LEFT) : '';
+                $cpNuevo   = $codigo_postal !== '' ? str_pad($codigo_postal, 5, '0', STR_PAD_LEFT) : '';
+
+                $edadActual = (!empty($perfilActual['edad']) && (int)$perfilActual['edad'] > 0) ? (string)(int)$perfilActual['edad'] : '';
+                $edadNueva  = (!empty($edad) && (int)$edad > 0) ? (string)(int)$edad : '';
+
+                $telActual = $perfilActual['num_telefono'] ?? $perfilActual['telefono'] ?? '';
+
+                $noCambios = (
+                    $normalizar($perfilActual['nombre_usuario'] ?? '') === $normalizar($nombre) &&
+                    $normalizar($perfilActual['ap_paterno'] ?? '')     === $normalizar($ap_pat) &&
+                    $normalizar($perfilActual['ap_materno'] ?? '')     === $normalizar($ap_mat) &&
+                    $normalizar($perfilActual['curp'] ?? '')           === $normalizar($curp) &&
+                    $normalizar($telActual) === $normalizar($telefono) &&
+                    $normalizar($perfilActual['ocupacion'] ?? '')      === $normalizar($ocupacion) &&
+                    $normalizar($genActual)                            === $normalizar($genero) &&
+                    $edadActual                                        === $edadNueva &&
+                    $normalizar($perfilActual['calle'] ?? '')          === $normalizar($calle) &&
+                    $normalizar($perfilActual['num_interior'] ?? '')   === $normalizar($numint) &&
+                    $normalizar($perfilActual['num_exterior'] ?? '')   === $normalizar($numext) &&
+                    $normalizar($colActual)                            === $normalizar($colonia_nombre) &&
+                    $cpActual                                          === $cpNuevo
+                );
+            }
+
+            if ($vacio || $noCambios) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Sin cambios',
+                    'mensaje' => 'No se actualizo información en tu perfil',
+                    'tipo' => 'warning'
+                ];
+                header("Location: /RUPE/index.php?c=perfilusuario&a=Inicio");
+                exit();
+            }
+            if (!$noFotoNueva) {
+
                 $rutaTemporal = $_FILES['foto']['tmp_name'];
+                $tamanoArchivo = $_FILES['foto']['size'];
+
+                if ($tamanoArchivo > 2 * 1024 * 1024) {
+                    $_SESSION['error_perfil'] = "La foto supera los 2MB";
+                    header("Location: " . $_SERVER['PHP_SELF']);
+                    exit();
+                }
+                $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                $tipoReal = finfo_file($finfo, $rutaTemporal);
+                finfo_close($finfo);
+
+                $mbPermitidos = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
+
+                if (!array_key_exists($tipoReal, $mbPermitidos)) {
+                    $_SESSION['error_perfil'] = "Formato no válido, solo imagenes JPG o PNG";
+                    header("Location: " . $_SERVER['PHP_SELF']);
+                    exit();
+                }
+                $extensionSegura = $mbPermitidos[$tipoReal];
+                $nombreFoto = time() . "_" . uniqid() . "." . $extensionSegura;
+
                 //establece donde se guarda la imagen
                 $directorioUploads = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/";
-                if(!is_dir($directorioUploads)){
+
+                if (!is_dir($directorioUploads)) {
                     mkdir($directorioUploads, 0777, true);
                 }
-                //Para guardar la foto en la carpeta uploads y obtener la ruta web para la base de datos                
-                $carpetaDestino = $directorioUploads . $nombreFoto;
 
                 //Se establece la carpeta destino para la foto de perfil del usuario                
-                if (move_uploaded_file($rutaTemporal, $carpetaDestino)) {
-                    $rutaWebFoto = "/RUPE/uploads/" . $nombreFoto;                    
-                }else {
-                    die('Error al subir la foto.');
-                }                
+                if (move_uploaded_file($rutaTemporal, $directorioUploads . $nombreFoto)) {
+                    $rutaWebFoto = "/RUPE/uploads/" . $nombreFoto;
+                } else {
+                    $_SESSION['error_perfil'] = "Error al subir la foto";
+                    header("Location: " . $_SERVER['PHP_SELF']);
+                    exit();
+                }
             }
             $resultado = $this->modelo->guardarModificarDatos(
                 $id_usuario,
@@ -148,33 +238,38 @@ class PersonalusuarioControlador
             if ($resultado) {
                 $_SESSION['usuario_nombre'] = trim($nombre . " " . $ap_pat . " " . $ap_mat);
                 $_SESSION['usuario_foto'] = $rutaWebFoto;
-                echo "<script>alert('Datos del usuario guardados correctamente'); 
-                window.location.href='/RUPE/index.php?c=perfilusuario&a=Inicio';</script>";
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => '¡Guardado!',
+                    'mensaje' => 'Tus datos se guardaron corrrectamente',
+                    'tipo' => 'success'
+                ];
+                header("Location: /RUPE/index.php?c=perfilusuario&a=Inicio");
+                exit();
             } else {
-                echo "Error al guardar en la base de datos.";
+                $_SESSION['error_perfil'] = "Error al guardar en la base de datos";
+                header("Location: " . $_SERVER['PHP_SELF']);
+                exit();
             }
         }
     }
     public function eliminar()
     {
-        if (!isset($_SESSION['id_usuario'])){
+        if (!isset($_SESSION['id_usuario'])) {
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
         $id_usuario = $_SESSION['id_usuario'];
-        if ($this->modelo->borradoLogicoPerfil($id_usuario)){
+
+        if ($this->modelo->borradoLogicoPerfil($id_usuario)) {
+
             //se hace un borrado de datos mostrados en el formulario
             unset($_SESSION['usuario_nombre'], $_SESSION['usuario_foto']);
-
-            echo "<script> 
-            alert('Tus datos han sido borrados. Puedes ingresar nuevamente tus datos cuando lo desees.'); 
-            window.location.href= '/RUPE/index.php?c=perfilusuario&a=Inicio';
-            </script>";
-            exit();
-        } else {
-            echo "<script> alert('No se pudieron eliminar tus datos.'); 
-            window.history.back();
-            </script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo' => 'Datos eliminados',
+                'mensaje' => 'Tus datos han sido borrados.',
+                'tipo' => 'warning'
+            ];
+            header("Location: /RUPE/index.php?c=perfilusuario&a=Inicio");
             exit();
         }
     }
@@ -184,9 +279,9 @@ $controlador = new PersonalusuarioControlador();
 
 if (isset($_GET['action'])) {
     $controlador->procesarPeticionesAjax();
-}elseif (isset($_GET['accion']) && $_GET['accion'] === 'eliminar') {
+} elseif (isset($_GET['accion']) && $_GET['accion'] === 'eliminar') {
     $controlador->eliminar();
-}elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $controlador->editar();
 } else {
     $controlador->Inicio();

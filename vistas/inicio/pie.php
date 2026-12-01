@@ -11,9 +11,38 @@
 <!-- Script de Bootstrap permite la apertura de menús desplegables -->
 <script src="/RUPE/assets/js/bootstrap.bundle.min.js"></script>
 
-</body>
+<?php if (!empty($_SESSION['aviso_modal'])): 
+    $aviso = $_SESSION['aviso_modal'];
+    unset($_SESSION['aviso_modal']);
+    $bgHeader = ($aviso['tipo'] === 'success') ? '#387BA7' : '#d97706';
+?>
+<div class="modal fade" id="modalAvisoSistema" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header text-white" style="background-color: <?= $bgHeader ?>;">
+        <h5 class="modal-title fw-bold"><?= htmlspecialchars($aviso['titulo']) ?></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <p class="fs-5 mb-0 text-dark"><?= htmlspecialchars($aviso['mensaje']) ?></p>
+      </div>
+      <div class="modal-footer justify-content-center border-0 pb-3">
+        <button type="button" class="btn px-4 fw-bold text-white" style="background-color: #387BA7;" data-bs-dismiss="modal">Aceptar</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-</html>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('modalAvisoSistema');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      new bootstrap.Modal(modalEl).show();
+    }
+  });
+</script>
+<?php endif; ?>
+
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         // Selecciona todos los inputs de texto y textareas (excluyendo correos, contraseñas, CURP y códigos)
@@ -36,3 +65,5 @@
         });
     });
 </script>
+</body>
+</html>

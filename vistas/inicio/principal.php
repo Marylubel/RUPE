@@ -9,7 +9,7 @@
 </style>
 
 <main>
-<!-- Bienvenida --> 
+<!-- Sección con nombre del sistema Web con boton de ingreso y registro de usuario --> 
 <section class="py-5 text-center container-fluid fondo-perro text-white shadow-sm">
     <div class="row py-lg-5">
       <div class="col-lg-6 col-md-8 mx-auto">
@@ -22,12 +22,12 @@
       </div>
     </div>
   </section>
-  <!-- Presentación y finalidad de RUPE -->
+  <!-- Bienvienida, presentación y finalidad de RUPE -->
   <section class="py-1 bg-white border-bottom">
     <div class="container text-center">
       <div class="col-lg-9 mx-auto">
-        <h2 class="fw-bold mb-2" style="color: #0f4264;">Bienvenido a RUPE</h2>
-        <p class="lead mb-0" style="font-size: 1.15rem; color: black">
+        <h1 class="fw-bold mb-2" style="color: #0f4264;">Bienvenido a RUPE</h1>
+        <p class="mb-0 text-muted" style="font-size: 1.25rem;">
           Una plataforma diseñada para registrar a tus mascotas, generar carteles de búsqueda con <strong>código QR seguro</strong> 
           (protegiendo tus datos personales) y conectar de forma inmediata a quienes encuentran un perrito con su familia.
         </p>
@@ -35,12 +35,12 @@
     </div>
   </section>
 
-  <!-- Sección informativa de tarjetas -->
+  <!-- Sección con dos tarjetas que incluyen información del sistema -->
   <div class="album py-2 bg-light">
     <div class="container">
       <div class="row row-cols-1 row-cols-md-2 g-4 justify-content-center">
 
-        <!-- Tarjeta 1 -->
+        <!-- Tarjeta con información del funcionamiento del sistema en caso de perder una mascota -->
         <div class="col">
           <div class="card shadow-sm h-100 border-0">
             <img src="assets/imagenes/Sebusca.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota extraviada" style="height: 225px; object-fit: cover; width: 100%;">
@@ -49,7 +49,7 @@
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Se extravió tu mascota?</p>    
                 <p class="card-text text-muted" style="text-align: justify; line-height: 1.6;">
                   Crea una cuenta en <strong>RUPE</strong> y levanta el reporte de extravío de tu mascota. Obten una ficha de búsqueda 
-                  con <strong>código QR</strong> y sin mostrar tus datos personales<br>
+                  con <strong>código QR</strong> que no muestra tus datos personales<br>
                   También puedes probar la aplicación sin crear una cuenta. Ingresa con el botón <strong>"Levantar reporte de extravío sin cuenta"</strong>
                 </p>
               </div>
@@ -60,7 +60,7 @@
           </div>
         </div>
 
-        <!-- Tarjeta 2 -->
+        <!-- Tarjeta con información de que hacer en caso de querer encontrar una mascota -->
         <div class="col">
           <div class="card shadow-sm h-100 border-0">            
             <img src="assets/imagenes/localizados.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota localizada" style="height: 225px; object-fit: cover; width: 100%;">
@@ -68,12 +68,12 @@
               <div>
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Quieres saber si alguien ha visto a tu mascota?</p>    
                 <p class="card-text text-muted" style="text-align: justify; line-height: 1.6;">
-                  Entra al catálogo de mascotas localizadas y si la ves, puedes levantar el reporte de extravío para obtener el folio de búsqueda<br> 
-                  Ingresa el folio en la ficha de localizado y obtendrás el dato de la persona que tiene a tu mascota.<br>
-                  Ingresa con el botón <strong>"Mascotas Localizadas"</strong>
+                  Entra al catálogo de mascotas vistas o resguardadas, en caso de encontrarla puedes levantar el reporte de extravío y obtener el folio de búsqueda.<br> 
+                  Con el folio podrás obtener más detalles de la mascota vista o en resguardo.<br>
+                  Ingresa con el botón <strong>"Registro de Avistamientos/Localizadas"</strong>
                 </p>
               </div>
-              <a href="/RUPE/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Mascotas Localizadas</a>
+              <a href="/RUPE/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Registro de Avistamientos/Localizadas</a>
             </div>
           </div>
         </div>   

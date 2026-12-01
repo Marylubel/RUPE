@@ -1,4 +1,7 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+}
 
 require_once __DIR__ . "/../../modelos/perfil.php";
 
@@ -13,15 +16,22 @@ class PerfilusuarioControlador {
     }
 
     public function Inicio() {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+         //Para evitar regresar a la sesión
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+
         //Validar sesión y rol
         if (!isset($_SESSION['id_usuario']) || ($_SESSION['id_roles'] != 2 && $_SESSION['id_roles'] !== 'usuario')) {
             header("Location: index.php?c=IniciarSesion&a=Inicio");
             exit();
         }
-        //Para evitar regresar a la sesión
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Cache-Control: post-check=0, pre-check=0", false);
-        header("Pragma: no-cache");
+        //Permiso para entrar al formulario de edición
+        $_SESSION['permitir_edicion'] = true;      
 
         $correo = $_SESSION['correo'];
         $perfil = $this->modelo->obtenerPerfil($correo);

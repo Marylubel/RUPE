@@ -1,4 +1,4 @@
-<title>Perfil Administrador</title>
+<title>Perfil Usuario</title>
 
 <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/checkout/">
 
@@ -22,8 +22,8 @@
 
 <main>
     <section class="py-5">
-        <div class="py-4">
-            <div class="p-2 mb-2 rounded-3" style="background-color: #90B6CE;">
+        <div class="py-5">
+            <div class="p-2 mb-2 rounded-3" style="background-color: #c0cad1;">
                 <div class="container-fluid">
                     <h5 class="display-8 fw-bold">PERFIL USUARIO</h5>
                 </div>
@@ -87,7 +87,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="p-4 mb-1 rounded-3" style="background-color: #90B6CE;">
+                <div class="p-4 mb-1 rounded-3" style="background-color: #c0cad1;">
                     <div class="container-fluid">
                     </div>
                 </div>

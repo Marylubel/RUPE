@@ -35,12 +35,12 @@
   </head>
   <body>
     
-<header>
-  <div class="collapse" style="background-color: #387BA7;" id="navbarHeader">
-    <div class="container-fluid py-1">
+<header class="w-100 m-0 p-0">
+  <div class="collapse w-100" style="background-color: #387BA7;" id="navbarHeader">
+    <div class="container-fluid px-4 py-3">
       <div class="row">
-        <div class="col-sm-8 col-md-7 py-0">
-          <h1 class="text-white">RUPE</h1>
+        <div class="col-sm-8 col-md-7">
+          <h1 class="text-white fw-bold mb-1">RUPE</h1>
           
         </div>
         <div class="col-sm-4 offset-md-1 py-1">
