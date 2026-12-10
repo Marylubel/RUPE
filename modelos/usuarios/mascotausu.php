@@ -78,6 +78,9 @@ class Mascotausu
     public function registrarMascota($id_usuario, $id_raza, $id_sexo, $nombre, $edad, $color, $foto, $sena_particular, $tamano, $peso_aprox)
     {
         $id_catalogos = $this->obtenerOCrearIdCatalogo($id_raza);
+        if (!$id_catalogos) {
+            return false; // No se pudo obtener o crear el id_catalogos
+        }
 
         try {
             $sql = "INSERT INTO mascotas (
@@ -143,8 +146,7 @@ class Mascotausu
     //Para modificar los datos de una mascota existente
     public function modificarMascota($id_mascota, $id_usuario, $id_raza, $id_sexo, $nombre, $edad, $color, $foto, $sena_particular, $tamano, $peso_aprox)
     {
-        //al elegir raza, se busca o crea catalogo, si llega si dato, conserva el dato que ya tenía
-        //$id_catalogos = $this->obtenerOCrearIdCatalogo($id_raza);
+        //al elegir raza, se busca o crea catalogo, si llega si dato, conserva el dato que ya tenía        
         $id_catalogos = !empty($id_raza) ? $this->obtenerOCrearIdCatalogo($id_raza) : null;
         if (empty($id_catalogos)) {
             $stmtCat = $this->pdo->prepare("SELECT id_catalogos FROM mascotas WHERE id_mascota = :id LIMIT 1");

@@ -52,9 +52,9 @@
                                                                 ?? 'Usuario'
                                                         ); ?></p>
                                 <div class="d-grid gap-2 d-md-block">
-                                    <a href="/RUPE/controladores/usuarios/personalusu.php?accion=editar" class="btn btn-outline-secondary btn-sm mb-1">Ver/Editar sus datos</a>
+                                    <a href="/RUPE/controladores/usuarios/personalusu.php?accion=editar" class="btn btn-outline-secondary btn-sm mb-1">Ver/Editar datos personales</a>
                                     <a href="/RUPE/controladores/usuarios/personalusu.php?accion=eliminar" class="btn btn-outline-danger btn-sm mb-1"
-                                        onclick="return confirm('¿Estas seguro de que deseas eliminar tus datos.');">Borrar sus datos personales</a>
+                                        onclick="return confirm('¿Estas seguro de que deseas eliminar tus datos.');">Borrar datos personales</a>
                                 </div>
                             </div>
                         </div>
@@ -75,12 +75,12 @@
                             <div class="col-sm-8">
                                 <h4>Registrar los datos de su Mascota</h4>
                                 <div style="color: #24668f;">
-                                    <a>En este módulo registren a sus mascotas, actualicen sus datos </a>
+                                    <a>En este módulo registren y actualicen los datos de sus mascotas </a>
                                 </div>
                                 <p class="text-muted"></p>
                                 <div class="d-grid gap-2 d-md-block">
-                                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=guardar" class="btn btn-outline-secondary btn-sm mb-1">Alta de Mascotas</a>
-                                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-outline-secondary btn-sm mb-1">Mascotas Registradas</a>
+                                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=guardar" class="btn btn-outline-secondary btn-sm mb-1">Registro de Mascotas</a>
+                                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-outline-secondary btn-sm mb-1">Ver Registros de Mascotas</a>
 
                                 </div>
                             </div>
@@ -106,7 +106,7 @@
                             <div class="col-sm-8">
                                 <h3>Levantar Reporte de Extravío</h3>
                                 <div style="color: #24668f;">
-                                    <a>En este módulo levanta reportes de extravío de tus mascotas y da seguimiento</a>
+                                    <a>En este módulo levanten reporte de extravío de su mascota y den seguimiento</a>
                                 </div>
                                  <p class="text-muted"></p>
                                 <div class="d-grid gap-2 d-md-block">

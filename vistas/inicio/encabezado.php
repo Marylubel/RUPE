@@ -57,7 +57,7 @@
   <div class="navbar navbar-dark shadow-sm" style="background-color: #387BA7;">
     <div class="container-fluid">       
       <a href="index.php" class="navbar-brand d-flex align-items-center">
-        <strong class="fs-6 text-white">RUPE: Te facilita levantar reporte de extravío, dar seguimiento y reencuentrarte con tu mascota de forma seguro.</strong>   
+        <strong class="fs-6 text-white">RUPE: Te facilita levantar reporte de extravío, dar seguimiento y reencontrarte con tu mascota de forma segura.</strong>   
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarHeader" aria-controls="navbarHeader" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>

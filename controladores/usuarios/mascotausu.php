@@ -63,10 +63,21 @@ class MascotausuControlador
         }
         $id_mascota = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
         if ($id_mascota && $this->modelo->eliminarMascota($id_mascota, $_SESSION['id_usuario'])) {
-            echo "<script>alert('Mascota eliminada correctamente.'); window.location.href = '/RUPE/controladores/usuarios/mascotausu.php?accion=listar';</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo' => 'Mascota eliminada',
+                'mensaje' => 'La mascota se elimino correctamente.',
+                'tipo' => 'warning'
+            ];
+            
         } else {
-            echo "<script>alert('No se pudo eliminar la mascota.'); window.history.back();</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo' => 'Error',
+                'mensaje' => 'No se elimino la mascota correctamente.',
+                'tipo' => 'warning'
+            ];
+            
         }
+        header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
         exit();
     }
 
@@ -92,41 +103,148 @@ class MascotausuControlador
                 header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
                 exit();
             }
+            //valida si el archivo supera el tamaño permitido de 2MB
+            if (empty($_POST) && empty($_FILES) && isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 0) {
+                $_SESSION['error_foto'] = "El tamaño del archivo supera el límite permitido de 2MB.";
+                header("Location: /RUPE/controladores/usuarios/mascotausu.php");
+                exit();
+            }
 
             $id_mascota      = filter_input(INPUT_POST, 'id_mascota', FILTER_VALIDATE_INT);
             $nombre          = mb_convert_case(trim($_POST['nombre'] ?? ''), MB_CASE_TITLE, 'UTF-8');
             $id_raza         = filter_input(INPUT_POST, 'id_raza', FILTER_VALIDATE_INT);
             $id_sexo         = filter_input(INPUT_POST, 'id_sexos', FILTER_VALIDATE_INT);
-            $edad            = trim($_POST['edad'] ?? '');
+            $edad            = filter_input(INPUT_POST, 'edad', FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0, 'max_range' => 30]
+            ]);
             $color           = $_POST['color'] ?? '';
             $tamano          = $_POST['tamano'] ?? '';
-            $peso_aprox      = !empty($_POST['peso_aprox']) ? (float)$_POST['peso_aprox'] : null;
+            $peso_aprox      = (isset($_POST['peso_aprox']) && $_POST['peso_aprox'] !== '') ? (float)$_POST['peso_aprox'] : null;
             $sena_particular = trim($_POST['sena_particular'] ?? '');
 
-            //direccion de la foto
-            $rutaWebFoto = "/RUPE/assets/fotos/Mascota.jpg";
+            $urlRetorno = $id_mascota 
+                ? "/RUPE/controladores/usuarios/mascotausu.php?id={$id_mascota}" 
+                : "/RUPE/controladores/usuarios/mascotausu.php";
 
-            //Para conservar la foto si no sube una nueva
+                // Validar los datos para el servidor y evitar inyecciones de código
+            $coloresPermitidos = [
+                'negro', 'blanco', 'café / chocolate', 'miel / dorado / beige',
+                'gris / plata', 'rojizo / canela', 'negro con blanco', 'café con blanco',
+                'miel con blanco', 'negro con café (fuego)', 'atigrado', 'tricolor', 'manchado / pinto'
+            ];
+            $tamanosPermitidos = ['grande', 'mediano', 'pequeño'];
+
+            //valida que no este vacio el campo y contenga unicamente letras y espacios
+            if (
+                $nombre === '' || !preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/u', $nombre) ||
+                !$id_raza || !$id_sexo || $edad === false || $edad === null ||
+                !in_array($color, $coloresPermitidos, true) ||
+                !in_array($tamano, $tamanosPermitidos, true)
+            ) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Datos inválidos o incompletos',
+                    'mensaje' => 'Verifica que todos los campos esten llenos y sean válidos.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+            //extrae palabras que contengan vocales
+            preg_match_all('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}/u', $sena_particular, $coincidencias);
+            $palabrasValidas = array_filter($coincidencias[0] ?? [], function ($p) {
+                return preg_match('/[aeiouáéíóúü]/iu', $p);
+            });
+            
+            if (
+                $peso_aprox === false || $peso_aprox === null ||
+                $sena_particular === '' || mb_strlen($sena_particular, 'UTF-8') >250 ||
+                !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,;:()\-]+$/u', $sena_particular) ||
+                preg_match('/[.,;:()-]{2,}/', $sena_particular) ||
+                preg_match('/([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/iu', $sena_particular) || // Al menos un carácter alfanumérico
+                preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{19,}/u', $sena_particular) ||
+                count($palabrasValidas) < 2
+            )
+            {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Datos inválidos',
+                    'mensaje' => 'Verifica el peso y las señas particulares (sin simbolos especiales).',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+            
+            //conservar la foto vigente si está editando
+            $rutaWebFoto = "/RUPE/assets/fotos/Mascota.jpg";
             if ($id_mascota) {
                 $mascotaVigente = $this->modelo->obtenerMascotaPorId($id_mascota, $id_usuario);
                 if ($mascotaVigente && !empty($mascotaVigente['foto'])) {
                     $rutaWebFoto = $mascotaVigente['foto'];
                 }
             }
+            //Foto obligatoria cuando es registro nuevo
+            $noFoto = !isset($_FILES['foto']) || $_FILES['foto']['error'] === UPLOAD_ERR_NO_FILE;
+            if (!$id_mascota && $noFoto) {
+                $_SESSION['error_foto'] = "La foto de la mascota es obligatoria (JPG o PNG, máx. 2MB.";
+                header("Location: {$urlRetorno}");
+                exit();
+                }
 
-            // Subida de fotografía de la mascota
-            if (!empty($_FILES['foto']['name']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
-                $nombreFoto = "mascota_" . time() . "_" . preg_replace("/[^a-zA-Z0-9.\-_]/", "", $_FILES['foto']['name']);
+            //Validar y subir fotografía si se selecciona archivo
+            if (!$noFoto) {            
+                if ($_FILES['foto']['error'] === UPLOAD_ERR_INI_SIZE || $_FILES['foto']['error'] === UPLOAD_ERR_FORM_SIZE) {
+                    $_SESSION['error_foto'] = "La foto supera el tamaño máximo permitido de 2MB.";
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
+                    $_SESSION['error_foto'] = "No se pudo procesar la fotografía seleccionada.";
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                $rutaTemporal  = $_FILES['foto']['tmp_name'];
+                $tamanoArchivo = $_FILES['foto']['size'];
+
+                if ($tamanoArchivo > 2 * 1024 * 1024) {
+                    $_SESSION['error_foto'] = "La foto supera el tamaño máximo permitido de 2MB.";
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                $finfo    = finfo_open(FILEINFO_MIME_TYPE);
+                $tipoReal = finfo_file($finfo, $rutaTemporal);
+                finfo_close($finfo);
+
+                $tiposPermitidos = [
+                    'image/jpeg' => 'jpg',
+                    'image/png'  => 'png'                    
+                ];
+
+                if (!array_key_exists($tipoReal, $tiposPermitidos)) {
+                    $_SESSION['error_foto'] = "No se aceptan archivos PDF, Word ni Excel. Solo imágenes JPG, PNG, GIF o WEBP.";
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                $extensionSegura   = $tiposPermitidos[$tipoReal];
+                $nombreFoto        = "mascota_" . time() . "_" . uniqid() . "." . $extensionSegura;
                 $directorioUploads = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/mascotas/";
 
                 if (!is_dir($directorioUploads)) {
                     mkdir($directorioUploads, 0777, true);
                 }
 
-                if (move_uploaded_file($_FILES['foto']['tmp_name'], $directorioUploads . $nombreFoto)) {
+                if (move_uploaded_file($rutaTemporal, $directorioUploads . $nombreFoto)) {
                     $rutaWebFoto = "/RUPE/uploads/mascotas/" . $nombreFoto;
+                } else {
+                    $_SESSION['error_foto'] = "Error interno al guardar la foto de la mascota.";
+                    header("Location: {$urlRetorno}");
+                    exit();
                 }
             }
+           
             //para modificar datos de la mascota
             if ($id_mascota) {
                 $resultado = $this->modelo->modificarMascota(
@@ -160,18 +278,26 @@ class MascotausuControlador
             }
             //se imprime el mensaje dinamicamente
             if ($resultado) {
-                echo "<script>
-                        alert('$mensaje');
-                        window.location.href = '/RUPE/controladores/usuarios/mascotausu.php?accion=listar';
-                      </script>";
-            } else {
-                echo "Error al procesar datos de la mascota.";
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Éxito',
+                    'mensaje' => $mensaje,
+                    'tipo' => 'success'
+                ];
+                
+                header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
+                exit();
+            } else {                
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Error',
+                    'mensaje' => 'Error al procesar datos de la mascota.',
+                    'tipo' => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
             }
         }
     }
 }
-
-
 
 $controlador = new MascotausuControlador();
 

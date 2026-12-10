@@ -47,7 +47,7 @@
     document.addEventListener("DOMContentLoaded", function () {
         // Selecciona todos los inputs de texto y textareas (excluyendo correos, contraseñas, CURP y códigos)
         const camposTexto = document.querySelectorAll(
-            'input[type="text"]:not([name="curp"]):not([name="numint"]):not([name="numext"]):not([name="codigo_postal"]), textarea'
+            'input[type="text"]:not([name="curp"]):not([name="numint"]):not([name="numext"]):not([name="codigo_postal"]), textarea:not([name="sena_particular"])'
         );
 
         camposTexto.forEach(campo => {
