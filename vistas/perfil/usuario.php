@@ -53,8 +53,8 @@
                                                         ); ?></p>
                                 <div class="d-grid gap-2 d-md-block">
                                     <a href="/RUPE/controladores/usuarios/personalusu.php?accion=editar" class="btn btn-outline-secondary btn-sm mb-1">Ver/Editar datos personales</a>
-                                    <a href="/RUPE/controladores/usuarios/personalusu.php?accion=eliminar" class="btn btn-outline-danger btn-sm mb-1"
-                                        onclick="return confirm('¿Estas seguro de que deseas eliminar tus datos.');">Borrar datos personales</a>
+                                    <a href="#" data-url="/RUPE/controladores/usuarios/personalusu.php?accion=eliminar" id="btn-eliminar-perfil" 
+                                    class="btn btn-outline-danger btn-sm mb-1">Borrar datos personales</a>
                                 </div>
                             </div>
                         </div>
@@ -150,3 +150,56 @@
             </div>
     </section>
 </main>
+<!-- Modal Compacto de Confirmación para Eliminar Datos -->
+<div class="modal fade" id="modalEliminarPerfil" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2 text-white bg-danger">
+                <h6 class="modal-title fw-bold mb-0">Confirmar eliminación</h6>
+                <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center py-3 px-3">
+                <p class="fs-6 mb-0 text-dark">
+                    ¿Estás seguro de que deseas eliminar sus datos personales? Esta acción no se puede deshacer.
+                </p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pt-0 pb-3 gap-2">
+                <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                <a href="#" id="btnConfirmarEliminarPerfil" class="btn btn-danger btn-sm px-3 fw-bold">
+                    Sí, eliminar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let urlEliminarPerfil = '';
+
+    document.addEventListener('click', function(e) {
+        // 1. Al dar clic en el botón principal "Eliminar"
+        const enlace = e.target.closest('#btn-eliminar-perfil');
+        if (enlace) {
+            e.preventDefault();
+            urlEliminarPerfil = enlace.getAttribute('data-url') || enlace.getAttribute('href');
+
+            const btnConfirmar = document.getElementById('btnConfirmarEliminarPerfil');
+            const modalEl      = document.getElementById('modalEliminarPerfil');
+
+            if (btnConfirmar && urlEliminarPerfil && urlEliminarPerfil !== '#') {
+                btnConfirmar.href = urlEliminarPerfil;
+            }
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+            return;
+        }
+
+        // 2. Al dar clic en "Sí, eliminar" dentro del modal
+        const btnSi = e.target.closest('#btnConfirmarEliminarPerfil');
+        if (btnSi && urlEliminarPerfil && urlEliminarPerfil !== '#') {
+            e.preventDefault();
+            window.location.href = urlEliminarPerfil;
+        }
+    });
+</script>

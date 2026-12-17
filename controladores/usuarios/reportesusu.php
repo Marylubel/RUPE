@@ -8,9 +8,11 @@ require_once __DIR__ . "/../../vendor/autoload.php";
 require_once __DIR__ . "/../../modelos/usuarios/reportesusu.php";
 require_once __DIR__ . "/../../modelos/personal.php";
 
-use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QRCode; //para creacion de codigo QR 
 use chillerlan\QRCode\QROptions;
-use Dompdf\Dompdf;
+use chillerlan\QRCode\Common\EccLevel;
+use chillerlan\QRCode\Output\QRGdImagePNG;
+use Dompdf\Dompdf; //para el uso de formato pdf
 use Dompdf\Options;
 
 class ReporteusuControlador
@@ -29,8 +31,7 @@ class ReporteusuControlador
             exit();
         }
 
-        $misMascotas  = $this->modelo->obtenerMascotasUsuario($_SESSION['id_usuario']);
-        //$listaEstados = $this->modelo->obtenerEstados();
+        $misMascotas  = $this->modelo->obtenerMascotasUsuario($_SESSION['id_usuario']);        
         $modelosPersonal = new Personal();
         $listaEstados = $modelosPersonal->obtenerEstados() ?? [];
 
@@ -43,6 +44,24 @@ class ReporteusuControlador
             $id_rep = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
             if ($id_rep) {
                 $reporte = $this->modelo->obtenerDetalleReporte($id_rep);
+
+                $estatusRep = (int)($reporte['estatus_reporte'] ?? $reporte['estatus'] ?? 1);
+                $estadoRep = $reporte['estado_actual_reporte'] ?? $reporte['estado_reporte'] ?? 'activo';
+                $idDuenoRep = (int)($reporte['id_usuario_reporte'] ?? $reporte['id_usuario'] ?? 0);
+
+                //Bloquear acceso si no existe, no es del usuario o ya fue recuperado/eliminado el reporte
+                $recuperado = ($estatusRep !== 1) || ($estadoRep === 'recuperado');
+                $noSuReporte = ($idDuenoRep !== (int)$_SESSION['id_usuario']);
+
+                if (!$reporte || $noSuReporte || $recuperado) {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Edición no disponible',
+                        'mensaje' => 'Este reporte ya fue cerrado como recuperado o no está disponible para edición.',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    exit();
+                }
                 if (!empty($reporte['id_estado'])) {
                     $listaMunicipios = $modelosPersonal->obtenerMunicipiosPorEstado($reporte['id_estado']) ?? [];
                 }
@@ -76,8 +95,6 @@ class ReporteusuControlador
         }
         exit();
     }
-
-
     public function guardar()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -86,28 +103,184 @@ class ReporteusuControlador
                 header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
                 exit();
             }
+
+            $id_reporte_edit = filter_input(INPUT_POST, 'id_reporte', FILTER_VALIDATE_INT);
+            $urlRetorno = $id_reporte_edit
+                ? "/RUPE/controladores/usuarios/reportesusu.php?id={$id_reporte_edit}"
+                : "/RUPE/controladores/usuarios/reportesusu.php";
+
+            //Validar subida de archivo y bloquea archivo que exceda 2MB
+            if (empty($_POST) && empty($_FILES) && isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 0) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Archivo demasiado grande',
+                    'mensaje' => 'La fotografía supera el límite permitido de 2MB',
+                    'tipo' => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
             $modeloPersonal = new Personal();
             $codigo_postal = trim($_POST['codigo_postal'] ?? '');
+            $estado_id = filter_input(INPUT_POST, 'estado_id', FILTER_VALIDATE_INT);
+            $municipio_id = filter_input(INPUT_POST, 'municipio_id', FILTER_VALIDATE_INT);
             $colonia_nombre = trim($_POST['colonia_nombre'] ?? '');
+
+            //Validar que se haya seleccionado cp, estado, municipio y colonia
+            if (!preg_match('/^\d{5}$/', $codigo_postal) || !$estado_id || !$municipio_id || $colonia_nombre === '') {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Ubicación incompleta',
+                    'mensaje' => 'ingresar Código Postal válido y seleccionar Estado, Municipio y Colonia.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
 
             $id_codigo = $modeloPersonal->obtenerIdCodigoPorCP($codigo_postal);
             $id_colonia = $modeloPersonal->obtenerColoniaPorNombre($colonia_nombre, $id_codigo);
 
+            //Validar que la colonia corresponda al codigo postal
+            if (!$id_codigo || !$id_colonia) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Ubicación no válida',
+                    'mensaje' => 'Selecciona una colonia válida correspondiente al Código Postal ingresado.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+
             $id_mascota  = filter_input(INPUT_POST, 'id_mascota', FILTER_VALIDATE_INT);
-            //$id_colonia  = filter_input(INPUT_POST, 'id_colonia', FILTER_VALIDATE_INT);
             $calle       = mb_convert_case(trim($_POST['calle'] ?? ''), MB_CASE_TITLE, 'UTF-8');
             $entre_calle = mb_convert_case(trim($_POST['entre_calle'] ?? ''), MB_CASE_TITLE, 'UTF-8');
             $y_calle     = mb_convert_case(trim($_POST['y_calle'] ?? ''), MB_CASE_TITLE, 'UTF-8');
-            $fecha       = $_POST['fecha'] ?? date('Y-m-d');
-            $hora        = $_POST['hora'] ?? date('H:i');
+            $fecha       = trim($_POST['fecha'] ?? '');
+            $hora        = trim($_POST['hora'] ?? '');
             $comentarios = trim($_POST['comentarios'] ?? '');
 
-            $id_reporte_edit = filter_input(INPUT_POST, 'id_reporte', FILTER_VALIDATE_INT);
+            //Cambiar comentarios a tipo oración
+            if ($comentarios !== '') {
+                $comentarios = mb_strtolower($comentarios, 'UTF-8');
+                $comentarios = preg_replace_callback(
+                    '/(^\s*|[.!?]\s+)([a-záéíóúñü])/u',
+                    fn($m) => $m[1] . mb_strtoupper($m[2], 'UTF-8'),
+                    $comentarios
+                );
+            }
 
-            // Foto opcional específica del momento del extravío (si no sube, usa la de la mascota)
+            //validar campos obligatorios y formato de fecha/hora
+            if (!$id_mascota || !$id_colonia || $calle === '' || $fecha === '' || $hora === '') {
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Datos incompletos',
+                    'mensaje' => 'Verifica que todos los campos esten llenos antes de guardar',
+                    'tipo' => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+            //Validar fecha
+            $dtFecha = DateTime::createFromFormat('Y-m-d', $fecha);
+            $fechaValida = $dtFecha && $dtFecha->format('Y-m-d') === $fecha;
+
+            if (!$fechaValida || $fecha < '2026-12-01' || $fecha > date('Y-m-d')) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Fecha inválida',
+                    'mensaje' => 'La fecha del extravío debe estar entre el 01/12/2026 y el día de hoy',
+                    'tipo' => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+            //Validar hora
+            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Hora inválida',
+                    'mensaje' => 'Indique una hora válida en formato HH:MM.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+
+            if ($fecha === date('Y-m-d') && $hora > date('H:i')) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Hora futura no permitida',
+                    'mensaje' => 'Si el extravío ocurrió hoy, la hora no puede ser mayor a la hora actual.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+            //Validar calles y comentarios contra símbolos especiales, repeticiones y texto sin sentido
+            $validarTextoCalle = function ($txt) {
+                return preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.]+$/u', $txt)
+                    && !preg_match('/([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/iu', $txt)
+                    && !preg_match('/\.{2,}/', $txt)
+                    && !preg_match('/[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ]{18,}/u', $txt);
+            };
+            $comentariosValidos = true;
+            if ($comentarios !== '') {
+                preg_match_all('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}/u', $comentarios, $coincidencias);
+                $palabrasValidas = array_filter($coincidencias[0] ?? [], function ($p) {
+                    return preg_match('/[aeiouáéíóúü]/iu', $p);
+                });
+
+                $comentariosValidos = !(
+                    mb_strlen($comentarios, 'UTF-8') < 8 || mb_strlen($comentarios, 'UTF-8') > 300 ||
+                    !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,;:()-]+$/su', $comentarios) ||
+                    preg_match('/[.,;:()-]{2,}/', $comentarios) ||
+                    preg_match('/([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/iu', $comentarios) ||
+                    preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{19,}/u', $comentarios) ||
+                    preg_match('/^[\d\s.,;:()-]+$/', $comentarios) ||
+                    preg_match('/\d{5,}/', $comentarios) ||
+                    count($palabrasValidas) < 2
+                );
+            }
+
+            if (
+                !$validarTextoCalle($calle) ||
+                ($entre_calle !== '' && !$validarTextoCalle($entre_calle)) ||
+                ($y_calle !== '' && !$validarTextoCalle($y_calle)) ||
+                !$comentariosValidos
+            ) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Datos no válidos',
+                    'mensaje' => 'Verifica las calles y los comentarios (sin símbolos especiales, repeticiones ni palabras juntas).',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
+            }
+
+            //Foto opcional específica del momento del extravío 
             $rutaFotoReporte = null;
-            if (!empty($_FILES['foto']['name']) && $_FILES['foto']['error'] === UPLOAD_ERR_OK) {
-                $nombreFoto = "extravio_" . time() . "_" . preg_replace("/[^a-zA-Z0-9.\-_]/", "", $_FILES['foto']['name']);
+            if (isset($_FILES['foto']) && $_FILES['foto']['error'] !== UPLOAD_ERR_NO_FILE) {
+                if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK || $_FILES['foto']['size'] > 2 * 1024 * 1024) {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Fotografía inválida',
+                        'mensaje' => 'La fotografía supera el límite de 2MB o no se pudo procesar.',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                $finfo    = finfo_open(FILEINFO_MIME_TYPE);
+                $tipoReal = finfo_file($finfo, $_FILES['foto']['tmp_name']);
+                finfo_close($finfo);
+
+                $tiposPermitidos = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
+                if (!array_key_exists($tipoReal, $tiposPermitidos)) {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Formato no permitido',
+                        'mensaje' => 'Solo se aceptan fotografías en formato JPG o PNG.',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: {$urlRetorno}");
+                    exit();
+                }
+
+                $nombreFoto = "extravio_" . time() . "_" . uniqid() . "." . $tiposPermitidos[$tipoReal];
                 $directorio = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/reportes/";
                 if (!is_dir($directorio)) {
                     mkdir($directorio, 0777, true);
@@ -116,7 +289,22 @@ class ReporteusuControlador
                     $rutaFotoReporte = "/RUPE/uploads/reportes/" . $nombreFoto;
                 }
             }
+
+            //Actualizar o Registrar Reporte
             if ($id_reporte_edit) {
+                //evitar se envie un formulario alterado contra un reporte ya recuperado
+                $reporteActual = $this->modelo->obtenerDetalleReporte($id_reporte_edit);
+                $esRecuperado = (($reporteActual['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporteActual['estatus'] ?? 1) === 0);
+
+                if (!$reporteActual || (int)$reporteActual['id_usuario'] !== (int)$id_usuario || $esRecuperado) {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Acción no permitida',
+                        'mensaje' => 'No es posible modificar un reporte cerrado o recuperado.',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    exit();
+                }
                 $ok = $this->modelo->modificarReporteExtravio(
                     $id_reporte_edit,
                     $id_usuario,
@@ -131,57 +319,91 @@ class ReporteusuControlador
                     $comentarios
                 );
                 if ($ok) {
-                    header("Location: /RUPE/controladores/reportesusu.php?accion=listar");
-                    exit();
-                }
-            } else {
-
-                // Registrar y obtener el id_reporte generado (Folio único)
-                $id_reporte = $this->modelo->registrarReporteExtravio(
-                    $id_usuario,
-                    $id_mascota,
-                    $id_colonia,
-                    $calle,
-                    $entre_calle,
-                    $y_calle,
-                    $rutaFotoReporte,
-                    $fecha,
-                    $hora,
-                    $comentarios
-                );
-
-                if ($id_reporte) {
-                    // Guardamos la URL exacta que contendrá el Código QR en la columna codigo_qr
-                    $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
-                    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-                    $urlQR = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$id_reporte}";
-
-                    //Se crea carpeta para guardar los QR
-                    $dirQR = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/qr";
-                    if (!is_dir($dirQR)) {
-                        mkdir($dirQR, 0777, true);
-                    }
-                    $nombreArchivoQR = "qr_reporte_" . $id_reporte . ".png";
-                    $rutaFisicaQR = $dirQR . $nombreArchivoQR;
-                    $rutaWebQR = "/RUPE/uploads/qr/" . $nombreArchivoQR;
-
-                    //Archivo PNG del codigo QR local
-                    $opcionesQR = new QROptions([
-                        'outputType' => QRCode::OUTPUT_IMAGE_PNG,
-                        'eccLevel' => QRCode::ECC_H,
-                        'scale' => 6,
-                        'imageBase64' => false,
-                    ]);
-                    (new QRCode($opcionesQR))->render($urlQR, $rutaFisicaQR);
-
-                    //Guarda la ruta de la imagen QR de la base de datos
-                    $this->modelo->actualizarCodigoQR($id_reporte, $rutaWebQR);
-                    //Redirigir al cartel PDF
-                    header("Location: /RUPE/controladores/reportesusu.php?accion=cartel&rolio=" . $id_reporte);
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Reporte actualizado',
+                        'mensaje' => 'Los datos del reporte de extravío se actualizaron correctamente.',
+                        'tipo'    => 'success'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
                     exit();
                 } else {
-                    echo "<script>alert('Error al generar el reporte.'); window.history.back();</script>";
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Error al actualizar',
+                        'mensaje' => 'No se pudieron guardar los cambios del reporte',
+                        'tipo'    => 'danger'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    exit();
                 }
+            }
+            //Evita duplicar reportes activos para la misma mascota                 
+            if ($this->modelo->reporteActivo($id_mascota, $id_usuario)) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Reporte ya activo',
+                    'mensaje' => 'Esta mascota ya cuenta con un reporte de extravío activo. Puedes consultarlo o editarlo en "Mis Reportes".',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                exit();
+            }
+            // Registrar y obtener el id_reporte generado (Folio único)
+            $id_reporte = $this->modelo->registrarReporteExtravio(
+                $id_usuario,
+                $id_mascota,
+                $id_colonia,
+                $calle,
+                $entre_calle,
+                $y_calle,
+                $rutaFotoReporte,
+                $fecha,
+                $hora,
+                $comentarios
+            );
+
+            if ($id_reporte) {
+                $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
+                $host      = $_SERVER['HTTP_HOST'] ?? 'localhost';
+                $urlQR     = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$id_reporte}";
+
+                $dirQR = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/qr/";
+                if (!is_dir($dirQR)) {
+                    mkdir($dirQR, 0777, true);
+                }
+                $nombreArchivoQR = "qr_reporte_" . $id_reporte . ".png";
+                $rutaFisicaQR    = $dirQR . $nombreArchivoQR;
+                $rutaWebQR       = "/RUPE/uploads/qr/" . $nombreArchivoQR;
+
+                // Constante compatible con chillerlan/php-qrcode v5
+                $opcionesQR = new QROptions([
+                    'outputInterface'  => QRGdImagePNG::class,
+                    'eccLevel'    => EccLevel::H,
+                    'scale'       => 6,
+                    'imageBase64' => false,
+                ]);
+                (new QRCode($opcionesQR))->render($urlQR, $rutaFisicaQR);
+
+                // Guarda la ruta de la imagen QR en la base de datos
+                $this->modelo->actualizarCodigoQR($id_reporte, $rutaWebQR);
+
+                //Mensaje de confirmación en sesión
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => '¡Reporte generado con éxito!',
+                    'mensaje' => 'Se ha registrado el reporte de extravío con folio #' . $id_reporte . ' y su código QR.',
+                    'tipo'    => 'success'
+                ];
+
+
+                // Redirigir al cartel PDF con la carpeta /usuarios/ y &folio= corregidos
+                header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=cartel&folio=" . $id_reporte);
+                exit();
+            } else {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Error al registrar',
+                    'mensaje' => 'No se pudo generar el reporte de extravío. Intenta nuevamente.',
+                    'tipo'    => 'danger'
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
             }
         }
     }
@@ -195,17 +417,24 @@ class ReporteusuControlador
         }
 
         $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
-        $reporte = $this->modelo->obtenerDetalleReporte($folio);
+        $reporte = $folio ? $this->modelo->obtenerDetalleReporte($folio) : null;
 
-        if (!$reporte) {
-            echo "<script>alert('Reporte no encontrado.'); window.location.href='/RUPE/index.php?c=perfilusuario&a=Inicio';</script>";
+        //bloquea el acceso si cambia el estatus a mascota recuperada
+        $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
+        if (!$reporte || $esRecuperado) {
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Reporte cerrado',
+                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
+                'tipo'    => 'info'
+            ];
+            header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
         }
-
         require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php";
         require_once __DIR__ . "/../../vistas/usuarios/cartelpdf.php";
         require_once __DIR__ . "/../../vistas/inicio/pie.php";
     }
+
     public function descargarPdf()
     {
         if (!isset($_SESSION['id_usuario'])) {
@@ -216,14 +445,21 @@ class ReporteusuControlador
         $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
         $reporte = $this->modelo->obtenerDetalleReporte($folio);
 
-        if (!$reporte) {
-            echo "<script>alert('Reporte no encontrado.'); window.history.back();</script>";
+        //cambia el acceso a la descarga si la ficha cambia a recuperada.
+        $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
+        if (!$reporte || $esRecuperado) {
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Reporte cerrado',
+                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
+                'tipo'    => 'info'
+            ];
+            header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
         }
 
         $folioFormateado = "RUPE-" . str_pad($reporte['id_reporte'], 4, '0', STR_PAD_LEFT);
 
-        // 1. Convertir foto de mascota a Base64 para que Dompdf la incruste sin problemas de rutas
+        //Convertir foto de mascota a Base64 para que Dompdf la incluya
         $rutaWebFoto = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE/assets/fotos/Mascota.jpg');
         $rutaFisicaFoto = $_SERVER['DOCUMENT_ROOT'] . $rutaWebFoto;
         $srcFotoBase64 = '';
@@ -233,7 +469,7 @@ class ReporteusuControlador
             $srcFotoBase64 = "data:image/{$ext};base64,{$dataFoto}";
         }
 
-        // 2. Obtener el Código QR en Base64 (SVG o PNG)
+        //Obtener el Código QR en Base64 
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $urlQR = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
@@ -242,10 +478,11 @@ class ReporteusuControlador
             $dataQR = base64_encode(file_get_contents($_SERVER['DOCUMENT_ROOT'] . $reporte['codigo_qr']));
             $srcQrBase64 = "data:image/png;base64,{$dataQR}";
         } else {
+            $opFallback = new QROptions(['outputType' => 'png', 'scale' => 6, 'imageBase64' => true]);
             $srcQrBase64 = (new QRCode())->render($urlQR);
         }
 
-        // 3. Plantilla HTML optimizada para Dompdf (1 sola hoja tamaño Carta)
+        //Plantilla optimizada para 1 hoja tamaño carta en Dompdf 
         $nombreMascota = htmlspecialchars($reporte['nombre_mascota'] ?: 'Sin Nombre');
         $especieRaza   = htmlspecialchars(($reporte['nom_especie'] ?? '') . ' - ' . ($reporte['nom_raza'] ?? 'No especificada'));
         $sexoEdad      = htmlspecialchars(($reporte['sexos'] ?? '-') . ' • ' . (!empty($reporte['edad']) ? $reporte['edad'] . ' años' : '-'));
@@ -271,7 +508,7 @@ class ReporteusuControlador
             table.principal { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
             td.col-foto { width: 48%; vertical-align: top; text-align: center; padding-right: 14px; }
             td.col-datos { width: 52%; vertical-align: top; }
-            .foto-mascota { width: 100%; height: 290px; object-fit: cover; border: 2px solid #212529; border-radius: 6px; }
+            .foto-mascota { max-width: 100%; max-height: 280px; width:auto; height: auto; border: 2px solid #212529; border-radius: 6px; }
             .nombre-mascota { font-size: 28px; color: #dc3545; text-transform: uppercase; border-bottom: 2px solid #dee2e6; padding-bottom: 6px; margin: 0 0 10px 0; }
             .dato-item { font-size: 14px; margin-bottom: 7px; line-height: 1.35; }
             .caja-senas { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 5px; padding: 8px; font-size: 13px; margin-top: 8px; }
@@ -334,7 +571,7 @@ class ReporteusuControlador
     </body>
     </html>";
 
-        // 4. Generar y descargar el archivo PDF
+        //Generar y descargar el archivo PDF
         $options = new Options();
         $options->set('isRemoteEnabled', true);
         $dompdf = new Dompdf($options);
@@ -352,7 +589,7 @@ class ReporteusuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-        $misReportes = $this->modelo->obtenerReportesUsuario($_SESSION['id_usuario']);
+        $misReportes = $this->modelo->obtenerReportesUsuario($_SESSION['id_usuario']) ?? [];
 
         foreach ($misReportes as &$rep) {
             $rep['avisos'] = $this->modelo->obtenerAvisosLocalizacion($rep['id_reporte']);
@@ -363,7 +600,7 @@ class ReporteusuControlador
         require_once __DIR__ . "/../../vistas/usuarios/misreportes.php";
         require_once __DIR__ . "/../../vistas/inicio/pie.php";
     }
-    
+
 
 
     public function cambiarEstado()
@@ -376,11 +613,24 @@ class ReporteusuControlador
         $estado     = ($_GET['estado'] ?? '') === 'recuperado' ? 'recuperado' : 'activo';
 
         if ($id_reporte && $this->modelo->cambiarEstadoReporte($id_reporte, $_SESSION['id_usuario'], $estado)) {
-            $msg = ($estado === 'recuperado') ? '¡Qué alegría! Reporte marcado como LOCALIZADO / RECUPERADO.' : 'El reporte volvió a estado EXTRAVIADO (activo).';
-            echo "<script>alert('{$msg}'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
+            //$msg = ($estado === 'recuperado') ? '¡Qué alegría! Reporte marcado como LOCALIZADO / RECUPERADO.' : 'El reporte volvió a estado EXTRAVIADO (activo).';
+            //echo "<script>alert('{$msg}'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => ($estado === 'recuperado') ? '¡Mascota recuperada!' : 'Reporte reactivado',
+                'mensaje' => ($estado === 'recuperado')
+                    ? '¡Qué alegría! El reporte fue marcado como LOCALIZADO / RECUPERADO.'
+                    : 'El reporte volvió a estado EXTRAVIADO (activo).',
+                'tipo'    => 'success'
+            ];
         } else {
-            echo "<script>alert('No se pudo actualizar el estado.'); window.history.back();</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Error al actualizar',
+                'mensaje' => 'No se pudo actualizar el estado del reporte.',
+                'tipo'    => 'warning'
+            ];
+            //echo "<script>alert('No se pudo actualizar el estado.'); window.history.back();</script>";
         }
+        header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
         exit();
     }
 
@@ -392,10 +642,21 @@ class ReporteusuControlador
         }
         $id_reporte = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
         if ($id_reporte && $this->modelo->eliminarReporte($id_reporte, $_SESSION['id_usuario'])) {
-            echo "<script>alert('Reporte eliminado correctamente.'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Reporte eliminado',
+                'mensaje' => 'El reporte de extravío se eliminó correctamente.',
+                'tipo'    => 'success'
+            ];
+            //echo "<script>alert('Reporte eliminado correctamente.'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
         } else {
-            echo "<script>alert('No se pudo eliminar el reporte.'); window.history.back();</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Error al eliminar',
+                'mensaje' => 'No se pudo eliminar el reporte seleccionado.',
+                'tipo'    => 'warning'
+            ];
+            //echo "<script>alert('No se pudo eliminar el reporte.'); window.history.back();</script>";
         }
+        header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
         exit();
     }
 }

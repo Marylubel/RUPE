@@ -34,9 +34,7 @@ class IniciarSesionControlador
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             //limpiar y obtener los valores de las variables de entrada
             $correo = isset($_POST['correo']) ? trim($_POST['correo']) : null;
-            $contrasena = isset($_POST['contrasena']) ? trim($_POST['contrasena']) : null;
-            
-            
+            $contrasena = isset($_POST['contrasena']) ? trim($_POST['contrasena']) : null;            
 
             //validar credenciales
             $usuario = $this->modelo->iniciarSesion($correo, $contrasena);
@@ -57,20 +55,8 @@ class IniciarSesionControlador
                 $_SESSION['id_roles'] = $usuario['id_roles'];
                 //para limpiar la sesión antes de iniciar nueva
                 unset($_SESSION['usuario_nombre'], $_SESSION['usuario_foto'], $_SESSION['admin_nombre'], 
-                $_SESSION['admin_foto']);
+                $_SESSION['admin_foto']);               
                 
-                //recordar al usuario que ingreso 
-                //if(isset($_POST['recordarme'])){
-                    //se define el tiempo que dura la cookie
-                //    $tiempo = time() + (60 * 60 * 24 * 30);
-
-                    //guardar correo en cookie
-                //    setcookie("rupe_usuario", $usuario['correo_electronico'], $tiempo, "/", "", false, true);
-                //}else{
-                    //borrar cookies en caso de no marcar la casilla
-                //    setcookie("rupe_usuario", "", time() - 3600, "/");
-                //    setcookie("rupe_recordar", "", time() - 3600, "/");
-                //}
 
                 if ($usuario['id_roles'] == 1 || $usuario['id_roles'] === 'administrador') {                    
                     require_once __DIR__ . "/../modelos/personal.php";
@@ -91,6 +77,20 @@ class IniciarSesionControlador
                     }
                     
                 } elseif ($usuario['id_roles'] == 2 || $usuario['id_roles'] === 'usuario') {
+                    require_once __DIR__ . "/../modelos/personal.php";
+                    $modeloPersonal = new Personal();
+                    $datosUsuario = $modeloPersonal->obtenerDatosPerfil($usuario['id_usuario']);
+
+                    if ($datosUsuario) {
+                        $_SESSION['usuario_nombre'] = trim (
+                            ($datosUsuario['nombre_usuario'] ?? ''). ' ' .
+                            ($datosUsuario['ap_paterno'] ?? ''). ' ' . 
+                            ($datosUsuario['ap_materno'] ?? '')
+                        );
+                        $_SESSION['usuario_foto'] = !empty($datosUsuario['foto'])
+                        ? $datosUsuario['foto']
+                        : '/RUPE/assets/fotos/avatar-de-perfil.png';
+                    }
                     header("Location: index.php?c=perfilusuario&a=Inicio");
                     exit();
                 } else {

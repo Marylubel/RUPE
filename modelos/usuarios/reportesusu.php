@@ -11,7 +11,7 @@ class Reporteusu
         $this->pdo = BasedeDatos::conectar();
     }
 
-    // 1. Obtener mascotas activas del usuario con todos sus detalles
+    //Obtener mascotas activas del usuario con todos sus detalles
     public function obtenerMascotasUsuario($id_usuario)
     {
         try {
@@ -31,18 +31,18 @@ class Reporteusu
         }
     }
 
-    // 2. Registrar reporte de extravío y devolver el id_reporte generado (Folio único)
+    //Registrar reporte de extravío y devolver el id_reporte generado (Folio único)
     public function registrarReporteExtravio($id_usuario, $id_mascota, $id_colonia, $calle, $entre_calle, $y_calle, $foto, $fecha, $hora, $comentarios)
     {
         try {
             $sql = "INSERT INTO reportes (
                         tipo_reporte, id_usuario, id_mascota, id_colonia, 
                         calle, entre_calle, y_calle, foto, fecha, hora, 
-                        comentarios, estado_reporte, codigo_qr
+                        comentarios, estado_reporte, codigo_qr, estatus
                     ) VALUES (
                         'extraviado', :id_usuario, :id_mascota, :id_colonia, 
                         :calle, :entre_calle, :y_calle, :foto, :fecha, :hora, 
-                        :comentarios, 'activo', ''
+                        :comentarios, 'activo', '', 1
                     )";
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
@@ -63,7 +63,7 @@ class Reporteusu
         }
     }
 
-    // 3. Guardar la URL del Código QR generada para ese folio
+    //Guardar la URL del Código QR generada para ese folio
     public function actualizarCodigoQR($id_reporte, $ruta_qr)
     {
         try {
@@ -75,7 +75,7 @@ class Reporteusu
         }
     }
 
-    // 4. Obtener los datos completos del reporte usando los nombres reales de tus tablas
+    //Obtener los datos completos del reporte tanto de activos y recuperados, excluye eliminados
     public function obtenerDetalleReporte($id_reporte)
     {
         try {
@@ -98,7 +98,8 @@ class Reporteusu
                     LEFT JOIN codigos_postales cp ON col.id_codigos = cp.id_codigo
                     LEFT JOIN alcaldias alc ON cp.id_alcaldias = alc.id_alcaldia
                     LEFT JOIN estados est ON alc.id_estados = est.id_estado                   
-                    WHERE r.id_reporte = :id_reporte AND r.estatus = 1
+                    WHERE r.id_reporte = :id_reporte 
+                    AND r.estatus IN (0, 1)
                     LIMIT 1";
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([':id_reporte' => $id_reporte]);
@@ -107,7 +108,7 @@ class Reporteusu
             die("Error al obtener detalle del reporte: " . $e->getMessage());
         }
     }
-        // 5. Listar todos los reportes activos del usuario (para la galería Ver/Seguimiento)
+        //Listar todos los reportes activos del usuario tanto activos como recuperados
     public function obtenerReportesUsuario($id_usuario)
     {
         try {
@@ -123,8 +124,10 @@ class Reporteusu
                     LEFT JOIN colonias col ON r.id_colonia = col.id_colonia
                     LEFT JOIN codigos_postales cp ON col.id_codigos = cp.id_codigo
                     LEFT JOIN alcaldias alc ON cp.id_alcaldias = alc.id_alcaldia
-                    WHERE r.id_usuario = :id_usuario AND r.tipo_reporte = 'extraviado' AND r.estatus = 1
-                    ORDER BY r.id_reporte DESC";
+                    WHERE r.id_usuario = :id_usuario 
+                    AND r.tipo_reporte = 'extraviado'
+                    AND r.estatus IN (0, 1) 
+                    ORDER BY r.estatus DESC, r.fecha DESC, r.hora DESC";
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([':id_usuario' => $id_usuario]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -133,7 +136,7 @@ class Reporteusu
         }
     }
 
-    // 6. Modificar los datos de un reporte existente (fecha, hora, lugar, comentarios y foto)
+    // Modificar los datos de un reporte existente activo
     public function modificarReporteExtravio($id_reporte, $id_usuario, $id_mascota, $id_colonia, $calle, $entre_calle, $y_calle, $foto, $fecha, $hora, $comentarios)
     {
         try {
@@ -143,11 +146,13 @@ class Reporteusu
                         calle       = :calle,
                         entre_calle = :entre_calle,
                         y_calle     = :y_calle,
-                        foto        = :foto,
+                        foto        = COALESCE(:foto, foto),
                         fecha       = :fecha,
                         hora        = :hora,
                         comentarios = :comentarios
-                    WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario";
+                    WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario
+                    AND estatus = 1 
+                    AND COALESCE(estado_reporte, 'activo') = 'activo'";
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([
                 ':id_mascota'  => $id_mascota,
@@ -167,15 +172,22 @@ class Reporteusu
         }
     }
 
-    // 7. Cambiar estatus entre 'activo' (extraviado) y 'recuperado' (localizado)
-    public function cambiarEstadoReporte($id_reporte, $id_usuario, $nuevo_estado)
+    //Cambiar estatus entre 'activo' (extraviado) y 'recuperado' (localizado)
+    public function cambiarEstadoReporte($id_reporte, $id_usuario, $estado)
     {
         try {
-            $sql = "UPDATE reportes SET estado_reporte = :estado 
-                    WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario";
+            //normalizar valores permitidos
+            $esRecuperado = ($estado === 'recuperado');
+            $estatus = $esRecuperado ? 0 : 1;
+            $estadoReporte = $esRecuperado ? 'recuperado' :  'activo';
+
+            $sql = "UPDATE reportes SET estatus = :estatus, estado_reporte = :estado_reporte 
+                    WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario
+                    AND estatus IN (0, 1)"; 
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([
-                ':estado'     => $nuevo_estado,
+                ':estatus'     => $estatus,
+                ':estado_reporte' => $estadoReporte,
                 ':id_reporte' => $id_reporte,
                 ':id_usuario' => $id_usuario
             ]);
@@ -184,18 +196,20 @@ class Reporteusu
         }
     }
 
-    // 8. Eliminar reporte (y sus fichas de avistamiento hijas si las hubiera)
+    //Eliminar reporte (borrado lógico)
     public function eliminarReporte($id_reporte, $id_usuario)
     {
         try {
-            $sql = "DELETE FROM reportes WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario";
+            $sql = "UPDATE reportes 
+            SET estatus = 2
+            WHERE id_reporte = :id_reporte AND id_usuario = :id_usuario";
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([':id_reporte' => $id_reporte, ':id_usuario' => $id_usuario]);
         } catch (PDOException $e) {
             return false;
         }
     }
-        // 9. Obtener todos los reportes de localización enviados por ciudadanos para un folio específico
+        //Obtener todos los reportes de localización enviados por ciudadanos para un folio específico
     public function obtenerAvisosLocalizacion($id_reporte_padre)
     {
         try {
@@ -211,6 +225,30 @@ class Reporteusu
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             return [];
+        }
+    }
+
+    //verificar si ya se tiene un reporte de extravio abierto
+    public function reporteActivo ($id_mascota, $id_usuario)
+    {
+        try {
+            $sql = "SELECT id_reporte
+            FROM reportes
+            WHERE id_mascota = :id_mascota
+            AND id_usuario = :id_usuario
+            AND tipo_reporte = 'extraviado'
+            AND estatus = 1
+            AND COALESCE(estado_reporte, 'activo') = 'activo'
+            LIMIT 1";
+
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([
+                ':id_mascota' => $id_mascota,
+                ':id_usuario' => $id_usuario
+            ]);
+            return (bool)$stmt->fetchColumn();
+        } catch (PDOException $e) {
+            return false;
         }
     }
 

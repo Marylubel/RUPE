@@ -104,7 +104,7 @@
 
           <!-- Segunda línea del formulario -->
           <div class="row g-4 my-1">
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label for="curp" class="form-label">CURP</label>
               <input type="text" class="form-control" text-uppercase id="curp" name="curp" maxlength="18" oninput="this.value = this.value.toUpperCase()"
                 value="<?= htmlspecialchars($perfil['curp'] ?? ''); ?>" data-autojump="18">
@@ -123,7 +123,7 @@
             </div>
 
             <!-- El correo no puede ser modificado -->
-            <div class="col-md-5">
+            <div class="col-md-4">
               <label for="correo" class="form-label">Correo electrónico</label>
               <input type="email" class="form-control bg-light" id="correo"
                 value="<?= htmlspecialchars($_SESSION['correo'] ?? $perfil['correo_electronico'] ?? ''); ?>" reandonly disabled>
@@ -133,8 +133,7 @@
             <div class="col-md-2">
               <label class="form-label fw-semibold">Sexo</label>
               <select id="sexo" name="sexo" class="form-select">
-                <option value="" <?= empty($perfil['genero']) ? 'selected' : ''; ?>
-                  >Seleccione...</option>
+                <option value="" <?= empty($perfil['genero']) ? 'selected' : ''; ?>>Seleccione...</option>
                 <option value="Femenino" <?= ($perfil['genero'] ?? '') === 'Femenino' ? 'selected' : ''; ?>>Femenino</option>
                 <option value="Masculino" <?= ($perfil['genero'] ?? '') === 'Masculino' ? 'selected' : ''; ?>>Masculino</option>
               </select>
@@ -146,8 +145,7 @@
             <div class="col-md-4">
               <label class="form-label fw-semibold">Ocupación</label>
               <select id="selocupacion" name="ocupacion" class="form-select">
-                <option value="" <?= empty($perfil['ocupacion']) ? 'selected' : ''; ?>
-                 >Seleccione una ocupación</option>
+                <option value="" <?= empty($perfil['ocupacion']) ? 'selected' : ''; ?>>Seleccione una ocupación</option>
                 <option value="Estudiante" <?= (($perfil['ocupacion'] ?? '') === 'Estudiante')
                                               ? 'selected' : ''; ?>>Estudiante</option>
                 <option value="Empleado" <?= (($perfil['ocupacion'] ?? '') === 'Empleado')
@@ -272,8 +270,27 @@
             <div class="col-md-6">
               <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-rupe btn-lg w-100 py-2 fw-bold shadow-sm" style="background-color: #75b0d7;">Regresar</a>
             </div>
-
       </form>
+      <!-- Modal Compacto de Confirmación antes de Guardar Datos Personales -->
+      <div class="modal fade" id="modalConfirmarPersonal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+          <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
+              <h6 class="modal-title fw-bold mb-0">Confirmar actualización</h6>
+              <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center py-3 px-3">
+              <p class="fs-6 mb-0 text-dark">¿Desea guardar sus datos personales?</p>
+            </div>
+            <div class="modal-footer justify-content-center border-0 pt-0 pb-3 gap-2">
+              <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+              <button type="button" id="btnConfirmarEnvioPersonal" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
+                Sí, guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
   <script src="../assets/js/bootstrap.bundle.min.js"></script>
@@ -284,7 +301,7 @@
 
 <!-- JAVASCRIPT DE CONTROL  -->
 <script>
-  //se intenta con esta variable ingresar a la ruta correcta
+  //con esta variable se ingresa a la ruta correcta
   const urlControlador = '/RUPE/controladores/usuarios/personalusu.php';
 
   //Visualizar la foto al seleccionarla
@@ -302,8 +319,7 @@
 
     //Validar el tipo de archivo
     if (!permitidos.includes(archivo.type) || !extesionvalida) {
-      input.classList.add('is-invalid');
-      //alert('Formato no válido, solo imagenes JPG o PNG');
+      input.classList.add('is-invalid');      
       if (errorfoto) {
         errorfoto.textContent = 'Formato no válido, solo imagenes JPG o PNG';
         errorfoto.style.display = 'block';
@@ -313,8 +329,7 @@
     }
     //validar el tamaño del archivo
     if (archivo.size > maxbytes) {
-      input.classList.add('is-invalid');
-      //alert('Imagen excede el tamaño permitido de 2MB');
+      input.classList.add('is-invalid');      
       if (errorfoto) {
         errorfoto.textContent = 'Imagen excede el tamaño permitido de 2MB';
         errorfoto.style.display = 'block';
@@ -325,7 +340,7 @@
     //Muestra una vista previa si es valida la imagen
     const lector = new FileReader();
     lector.onload = function(e) {
-      const imgprevia = document.getElementById('FotoPrevia'); //ajusta la etiqueta img
+      const imgprevia = document.getElementById('img-visualizacion'); //ajusta la etiqueta img
       if (imgprevia) imgprevia.src = e.target.result;
     };
     lector.readAsDataURL(archivo);
@@ -334,34 +349,96 @@
   //Para validar los campos de nombre, apellidos y los datos ingresados
   function configurarValidacionSoloLetras(idInput, idError) {
     const input = document.getElementById(idInput);
+    if (!input) return;
+
     const errorDiv = document.getElementById(idError);
-    if (!input || !errorDiv) return;
+    if (!errorDiv) {
+      errorDiv = document.createElement('div');
+      errorDiv.id = idError;
+      errorDiv.className = 'text-danger small mt-1';
+      errorDiv.style.display = 'none';
+      input.insertAdjacentElement('afterend', errorDiv);
+    }
+    //if (!input || !errorDiv) return;
 
     // Permite letras (con acentos y ñ/ü) y espacios
-    const regexInvalidos = /[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g;
+    const regexValidos = /[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
+    const regexRepetidas = /([a-zA-ZáéíóúÁÉÍÓÚñÑüÜ])\1{2,}/i; //identificar 3 letras o más iguales
+    const regexLargas = /[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{20,}/; //para identificar escritura sin espacios
 
-    input.addEventListener('input', function() {
-      if (regexInvalidos.test(this.value)) {
-        this.value = this.value.replace(regexInvalidos, '');
-        this.classList.add('is-invalid');
+    const textoSentido = (texto) => {
+      const palabras = texto.trim().split(/\s+/).filter(Boolean);
+      if (palabras.length === 0) return false;
+      const conectores = ['y', 'de', 'la', 'el', 'del', 'los', 'las'];
+      return palabras.every(p => {
+        const lower = p.toLowerCase();
+        if (conectores.includes(lower)) return true;
+        return lower.length >= 2 && /[aeiouáéíóúü]/i.test(lower);
+      });
+    };
+    const formatearMayuscula = (texto) => {
+      return texto
+        .toLocaleLowerCase('es-MX')
+        .replace(/(^|\s)([a-záéíóúüñ])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
+    };
+    const validar = (esBlur = false) => {
+      const val = input.value;
+      const valTrim = val.trim();
+
+      if (valTrim === '') {
+        if (esBlur) {
+          input.value = '';
+          input.classList.add('is-invalid');
+          errorDiv.textContent = 'Este campo es obligatorio';
+          errorDiv.style.display = 'block';
+        } else {
+          input.classList.remove('is-invalid');
+          errorDiv.style.display = 'none';
+        }
+        return false;
+      }
+      //Al ingresar caracter invalido, marca de rojo el campo y muestra aviso
+      if (regexValidos.test(val)) {
+        input.classList.add('is-invalid');
+        errorDiv.textContent = 'Solo se permiten letras y espacios';
         errorDiv.style.display = 'block';
-      } else {
-        this.classList.remove('is-invalid');
-        errorDiv.style.display = 'none';
+        return false;
       }
-    });
-
-    // Al salir del campo: oculta el aviso y aplica Inicial Mayúscula
-    input.addEventListener('blur', function() {
-      this.classList.remove('is-invalid');
+      //Bloquea letras repetidas y seguidas
+      if (regexRepetidas.test(valTrim)) {
+        input.classList.add('is-invalid');
+        errorDiv.textContent = 'No repita la misma letra varias veces seguidas';
+        errorDiv.style.display = 'block';
+        return false;
+      }
+      //Bloquea palabras muy largas sin espacios
+      if (regexLargas.test(valTrim)) {
+        input.classList.add('is-invalid');
+        errorDiv.textContent = 'Separe los nombres o apellidos con espacios';
+        errorDiv.style.display = 'block';
+        return false;
+      }
+      if (esBlur && !textoSentido(valTrim)) {
+        input.classList.add('is-invalid');
+        errorDiv.textContent = 'Ingrese un nombre o apellido válido';
+        errorDiv.style.display = 'block';
+        return false;
+      }
+      //Todo válido quita rojo y coloca inicial Mayúscula
+      input.classList.remove('is-invalid');
       errorDiv.style.display = 'none';
-      if (this.value.trim() !== '') {
-        this.value = this.value
-          .trim()
-          .toLocaleLowerCase('es-MX')
-          .replace(/(^|\s)([a-záéíóúüñ])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
+
+      if (esBlur) {
+        input.value = formatearMayuscula(valTrim);
+      } else {
+        const pos = input.selectionStart;
+        input.value = formatearMayuscula(val);
+        input.setSelectionRange(pos, pos);
       }
-    });
+      return true;
+    };
+    input.addEventListener('input', () => validar(false));
+    input.addEventListener('blur', () => validar(true));
   }
 
   // Activar en los tres campos
@@ -425,38 +502,139 @@
   //Validar CURP 
   const inputCurp = document.getElementById('curp');
   const errorCurp = document.getElementById('error-curp');
-  const regexCurpOficial = /^[A-Z]{4}[0-9]{6}[HM][A-Z]{5}[0-9A-Z]{2}$/;
+
+  const estadosValidos = [
+    'AS', 'BC', 'BS', 'CC', 'CS', 'CH', 'CL', 'CM', 'DF', 'DG', 'GT', 'GR', 'HG',
+    'JC', 'MC', 'MN', 'MS', 'NT', 'NL', 'OC', 'PL', 'QT', 'QR', 'SP', 'SL', 'SR',
+    'TC', 'TS', 'TL', 'VZ', 'YN', 'ZS', 'NE'
+  ];
+
+  //formato de curp: 4 letras + fecha + sexo + entidad federativa + 3 consonantes + homoclave
+  const regexCurpOficial = /^[A-Z][AEIOUX][A-Z]{2}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HMX](AS|BC|BS|CC|CS|CH|CL|CM|DF|DG|GT|GR|HG|JC|MC|MN|MS|NT|NL|OC|PL|QT|QR|SP|SL|SR|TC|TS|TL|VZ|YN|ZS|NE)[B-DF-HJ-NP-TV-Z]{3}[0-9A-Z]\d$/;
+
+  //Detecta bloques repetidos sin sentido
+  const regexRepetidos = /^([A-Z])\1{3}|(\d)\2{5}|([B-DF-HJ-NP-TV-Z])\3{2}/;
+
+  const fechaCalendario = (curp) => {
+    const anio = parseInt(curp.substring(4, 6), 10);
+    const mes = parseInt(curp.substring(6, 8), 10);
+    const dia = parseInt(curp.substring(8, 10), 10);
+    const anioActual = new Date().getFullYear() % 100;
+    const anioCompleto = anio <= anioActual ? 2000 + anio : 1900 + anio;
+    const fecha = new Date(anioCompleto, mes - 1, dia);
+    return fecha.getFullYear() === anioCompleto && (fecha.getMonth() + 1) === mes && fecha.getDate() === dia;
+  };
+
+  const validarOrdenProgresivo = (val) => {
+    // Posiciones 1 a 4: Solo letras (la 2da debe ser vocal A, E, I, O, U o X)
+    const p1_4 = val.slice(0, 4);
+    if (/[^A-Z]/.test(p1_4)) return 'Los primeros 4 caracteres deben ser únicamente letras.';
+    if (val.length >= 2 && !/^[A-Z][AEIOUX]/.test(val)) return 'El 2.º carácter debe ser una vocal (A, E, I, O, U) o X.';
+
+    // Posiciones 5 a 10: Fecha de nacimiento (6 dígitos AAMMDD)
+    const p5_10 = val.slice(4, 10);
+    if (p5_10 !== '' && /[^0-9]/.test(p5_10)) return 'Los caracteres 5 al 10 deben ser dígitos (fecha AAMMDD).';
+    if (val.length >= 8) {
+      const mes = parseInt(val.slice(6, 8), 10);
+      if (mes < 1 || mes > 12) return 'El mes de nacimiento en la CURP (posiciones 7-8) debe ser de 01 a 12.';
+    }
+    if (val.length >= 10) {
+      const dia = parseInt(val.slice(8, 10), 10);
+      if (dia < 1 || dia > 31 || !fechaCalendario(val)) return 'La fecha de nacimiento en la CURP no es válida.';
+    }
+
+    // Posición 11: Sexo (H, M o X)
+    if (val.length >= 11 && !['H', 'M', 'X'].includes(val[10])) {
+      return 'El 11.º carácter (sexo) debe ser H, M o X.';
+    }
+
+    // Posiciones 12 a 13: Clave de Entidad Federativa
+    if (val.length >= 12 && /[^A-Z]/.test(val.slice(11, 13))) {
+      return 'Los caracteres 12 y 13 (estado) deben ser letras.';
+    }
+    if (val.length >= 13 && !estadosValidos.includes(val.slice(11, 13))) {
+      return 'La clave de entidad federativa (posiciones 12-13) no es válida.';
+    }
+
+    // Posiciones 14 a 16: Primeras consonantes internas (no vocales ni números)
+    const p14_16 = val.slice(13, 16);
+    if (p14_16 !== '' && /[^B-DF-HJ-NP-TV-Z]/.test(p14_16)) {
+      return 'Los caracteres 14 al 16 deben ser consonantes internas (sin vocales ni números).';
+    }
+
+    // Posición 17: Homoclave (dígito o letra A-Z) y Posición 18: Dígito verificador (0-9)
+    if (val.length === 18 && !/[0-9]/.test(val[17])) {
+      return 'El último carácter (posición 18) debe ser un número del 0 al 9.';
+    }
+
+    return null; // Sin errores en el orden hasta donde lleva escrito
+  };
 
   if (inputCurp && errorCurp) {
-    inputCurp.addEventListener('input', function() {
-      // Convierte a mayúsculas y elimina espacios o símbolos
-      const limpio = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (this.value.toUpperCase() !== limpio) {
-        this.classList.add('is-invalid');
-        errorCurp.textContent = 'La CURP solo acepta letras y números (sin espacios ni símbolos).';
-        errorCurp.style.display = 'block';
-      } else {
-        this.classList.remove('is-invalid');
-        errorCurp.style.display = 'none';
-      }
-      this.value = limpio;
-    });
+    const validarCurp = (esBlur = false) => {
+      const pos = inputCurp.selectionStart;
+      inputCurp.value = inputCurp.value.toUpperCase();
+      inputCurp.setSelectionRange(pos, pos);
 
-    inputCurp.addEventListener('blur', function() {
-      if (this.value === '') {
-        this.classList.remove('is-invalid');
-        errorCurp.style.display = 'none';
-        return;
+      const val = inputCurp.value;
+
+      if (val === '') {
+        if (esBlur) {
+          inputCurp.classList.add('is-invalid');
+          errorCurp.textContent = 'La CURP es obligatoria';
+          errorCurp.style.display = 'block';
+        } else {
+          inputCurp.classList.remove('is-invalid');
+          errorCurp.style.display = 'none';
+        }
+        return false;
       }
-      if (!regexCurpOficial.test(this.value)) {
-        this.classList.add('is-invalid');
-        errorCurp.textContent = 'CURP inválida: debe tener 18 caracteres con estructura oficial.';
+      //si se escriben espacios, Ñ o simbolos mantiene el error
+      if (/[^A-Z0-9]/.test(val)) {
+        inputCurp.classList.add('is-invalid');
+        errorCurp.textContent = 'La CURP solo acepta letras (sin Ñ) y números, sin espacio';
         errorCurp.style.display = 'block';
-      } else {
-        this.classList.remove('is-invalid');
-        errorCurp.style.display = 'none';
+        return false;
       }
-    });
+      //Detecta repeticiones sin sentido
+      if (regexRepetidos.test(val)) {
+        inputCurp.classList.add('is-invalid');
+        errorCurp.textContent = 'CURP no valida';
+        errorCurp.style.display = 'block';
+        return false;
+      }
+      const errorOrden = validarOrdenProgresivo(val);
+      if (errorOrden) {
+        inputCurp.classList.add('is-invalid');
+        errorCurp.textContent = errorOrden;
+        errorCurp.style.display = 'block';
+        return false;
+      }
+      //valida al completar 18 caracteres
+      if (val.length < 18) {
+        if (esBlur) {
+          inputCurp.classList.add('is-invalid');
+          errorCurp.textContent = 'CURP incompleta, debe contener 18 caracteres';
+          errorCurp.style.display = 'block';
+          return false;
+        }
+        inputCurp.classList.remove('is-invalid');
+        errorCurp.style.display = 'none';
+        return false;
+      }
+      if (!regexCurpOficial.test(val) || !fechaCalendario(val)) {
+        inputCurp.classList.add('is-invalid');
+        errorCurp.textContent = 'CURP inválida, verifique los datos';
+        errorCurp.style.display = 'block';
+        return false;
+      }
+      inputCurp.classList.remove('is-invalid');
+      errorCurp.style.display = 'none';
+      return true;
+    };
+    inputCurp.addEventListener('input', () => validarCurp(false));
+    inputCurp.addEventListener('blur', () => validarCurp(true));
+
   }
 
   //Validar Telefóno
@@ -499,29 +677,74 @@
   const errorCalle = document.getElementById('error-calle');
 
   if (inputCalle && errorCalle) {
-    const regexCalleInvalidos = /[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s]/g;
+    const regexCalle = /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.]+$/;
+    const regexRepetidoCalle = /([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/i; //bloquea 3 letras o números iguales
+    const regexContinuo = /\.{2,}/;
+    const regexSinEspacio = /[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ]{18,}/; //evita palabras juntas
 
-    inputCalle.addEventListener('input', function() {
-      if (regexCalleInvalidos.test(this.value)) {
-        this.value = this.value.replace(regexCalleInvalidos, '');
-        this.classList.add('is-invalid');
-        errorCalle.style.display = 'block';
-      } else {
-        this.classList.remove('is-invalid');
+    const calleSentido = (texto) => {
+      const palabras = texto.trim().split(/\s+/).filter(Boolean);
+      if (palabras.length === 0) return false;
+      //Debe contener la palabra 2 letras y una vocal
+      return palabras.some(p => {
+        const letras = p.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ]/g, '');
+        return letras.length >= 2 && /[aeiouáéíóúü]/i.test(letras);
+      });
+    };
+    const formatearCalle = (texto) => {
+      return texto
+        .toLocaleLowerCase('es-MX')
+        .replace(/(^|\s)([a-záéíóúüñ])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
+    };
+    const validarCalle = (esBlur = false) => {
+      const val = inputCalle.value;
+      const valTrim = val.trim();
+
+      if (valTrim === '') {
+        if (esBlur) inputCalle.value = '';
+        inputCalle.classList.remove('is-invalid');
         errorCalle.style.display = 'none';
+        return true;
       }
-    });
 
-    inputCalle.addEventListener('blur', function() {
-      this.classList.remove('is-invalid');
-      errorCalle.style.display = 'none';
-      if (this.value.trim() !== '') {
-        this.value = this.value
-          .trim()
-          .toLocaleLowerCase('es-MX')
-          .replace(/(^|\s)([a-záéíóúüñ])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
+      //No permite simbolos
+      if (!regexCalle.test(val)) {
+        inputCalle.classList.add('is-invalid');
+        errorCalle.textContent = 'La calle permite letras, números, puntos y espacios';
+        errorCalle.style.display = 'block';
+        return false;
       }
-    });
+      //detecta letras, números o puntos repetidos en forma continua
+      if (regexRepetidoCalle.test(valTrim) || regexContinuo.test(valTrim)) {
+        inputCalle.classList.add('is-invalid');
+        errorCalle.textContent = 'No repita la misma letra, número o punto varias veces seguidas';
+        errorCalle.style.display = 'block';
+        return false;
+      }
+      //evitar texto largo sin espacio entre palabras
+      if (regexSinEspacio.test(valTrim)) {
+        inputCalle.classList.add('is-invalid');
+        errorCalle.textContent = 'Separe las palabras con espacios';
+        errorCalle.style.display = 'block';
+        return false;
+      }
+      //al salir, se verifica que haya al menos una palabra real con vocales
+      if (esBlur && !calleSentido(valTrim)) {
+        inputCalle.classList.add('is-invalid');
+        errorCalle.textContent = 'Ingrese un nombre de calle válido';
+        errorCalle.style.display = 'block';
+        return false;
+      }
+      inputCalle.classList.remove('is-invalid');
+      errorCalle.style.display = 'none';
+
+      if (esBlur) {
+        inputCalle.value = formatearCalle(valTrim);
+      }
+      return true;
+    };
+    inputCalle.addEventListener('input', () => validarCalle(false));
+    inputCalle.addEventListener('blur', () => validarCalle(true));
   }
 
   //Número Exterior: números del 0 al 9
@@ -773,13 +996,13 @@
     if (selectColonia) {
       selectColonia.innerHTML = '<option value="" selected disabled>CP no permitido</option>';
       selectColonia.disabled = true;
-    }   
+    }
   }
 
   function bloquearControles() {
     const selectEstado = document.getElementById('estado');
     const selectAlcaldia = document.getElementById('alcaldia');
-    
+
     if (selectEstado) {
       selectEstado.value = "";
       selectEstado.style.pointerEvents = "none";
@@ -789,8 +1012,8 @@
       selectAlcaldia.innerHTML = '<option value="" selected disabled>No permitido</option>';
       selectAlcaldia.disabled = true;
       selectAlcaldia.style.backgroundColor = "#e9ecef";
-    }    
-  }  
+    }
+  }
 
   //Cargar ubicación al ingresar al formulario si existe un codigo postal
   window.addEventListener('load', function() {
@@ -808,7 +1031,7 @@
     if (col) col.disabled = false;
     if (alc) alc.disabled = false;
     if (edo) edo.disabled = false;
-    
+
     const inputCP = document.getElementById('codigo_postal');
     const errorCP = document.getElementById('codigoError');
     if (inputCP && inputCP.value.trim() !== '' && !/^[0-9]{5}$/.test(inputCP.value.trim())) {
@@ -891,4 +1114,50 @@
       }
     });
   })();
+    // --- VALIDACIÓN FINAL Y MODAL DE CONFIRMACIÓN AL GUARDAR DATOS PERSONALES ---
+  const formPersonal = document.querySelector('form.needs-validation') || document.querySelector('form');
+  let envioPersonalConfirmado = false;
+
+  if (formPersonal) {
+    formPersonal.addEventListener('submit', function(e) {
+      if (envioPersonalConfirmado) return;
+      e.preventDefault();
+
+      // Revisa si existe algún campo marcado en rojo (is-invalid) o vacío siendo obligatorio ([required])
+      let formularioValido = true;
+      let primerCampoInvalido = null;
+
+      this.querySelectorAll('input, select, textarea').forEach(campo => {
+        const esObligatorioYVacio = campo.hasAttribute('required') && (!campo.value || campo.value.trim() === '');
+        if (esObligatorioYVacio || campo.classList.contains('is-invalid')) {
+          campo.classList.add('is-invalid');
+          formularioValido = false;
+          if (!primerCampoInvalido) primerCampoInvalido = campo;
+        }
+      });
+
+      if (!formularioValido) {
+        if (primerCampoInvalido) primerCampoInvalido.focus();
+        return;
+      }
+
+      // Abre el modal compacto de confirmación
+      const modalEl = document.getElementById('modalConfirmarPersonal');
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        envioPersonalConfirmado = true;
+        HTMLFormElement.prototype.submit.call(formPersonal);
+      }
+    });
+
+    const btnConfirmarPersonal = document.getElementById('btnConfirmarEnvioPersonal');
+    if (btnConfirmarPersonal) {
+      btnConfirmarPersonal.addEventListener('click', function() {
+        envioPersonalConfirmado = true;
+        HTMLFormElement.prototype.submit.call(formPersonal);
+      });
+    }
+  }
+
 </script>

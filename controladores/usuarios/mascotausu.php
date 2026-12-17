@@ -176,6 +176,7 @@ class MascotausuControlador
             
             //conservar la foto vigente si está editando
             $rutaWebFoto = "/RUPE/assets/fotos/Mascota.jpg";
+            $mascotaVigente = null;
             if ($id_mascota) {
                 $mascotaVigente = $this->modelo->obtenerMascotaPorId($id_mascota, $id_usuario);
                 if ($mascotaVigente && !empty($mascotaVigente['foto'])) {
@@ -189,6 +190,29 @@ class MascotausuControlador
                 header("Location: {$urlRetorno}");
                 exit();
                 }
+            //Verificar si se realizo algun cambio en el formulario de mascota
+            if ($id_mascota && $mascotaVigente) {
+                $sinCambios = (
+                    $noFoto &&
+                    trim((string)$mascotaVigente['nombre']) === $nombre &&
+                    (int)$mascotaVigente['id_raza'] === (int)$id_raza &&
+                    (int)$mascotaVigente['id_sexos'] === (int)$id_sexo &&
+                    (int)$mascotaVigente['edad'] === (int)$edad &&
+                    trim((string)$mascotaVigente['color']) === $color &&
+                    trim((string)$mascotaVigente['tamano']) === $tamano &&
+                    abs((float)$mascotaVigente['peso_aprox'] - (float)$peso_aprox) < 0.001 &&
+                    trim((string)$mascotaVigente['sena_particular']) === $sena_particular
+                );
+                if ($sinCambios) {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo' => 'Sin cambios',
+                        'mensaje' => 'No se realizo ninguna modificación',
+                        'tipo' => 'info'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
+                    exit();
+                }
+            }
 
             //Validar y subir fotografía si se selecciona archivo
             if (!$noFoto) {            

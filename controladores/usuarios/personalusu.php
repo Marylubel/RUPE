@@ -39,6 +39,11 @@ class PersonalusuarioControlador
 
         //Se recuperan los datos del perfil del usuario para mostrarlos en la vista.        
         $perfil = $this->modelo->obtenerDatosPerfil($_SESSION['id_usuario']);
+
+        if ($perfil) {
+            $_SESSION['usuario_nombre'] = $perfil['nombre_usuario'] ?? '';
+            $_SESSION['usuario_foto'] = !empty($perfil['foto']) ? $perfil['foto'] : '/RUPE/assets/fotos/avatar-de-perfil.png';
+        }
         $listaMunicipios = [];
         $listaColonias = [];
 
@@ -106,6 +111,22 @@ class PersonalusuarioControlador
             ) ?: null;
 
             $calle = mb_convert_case(trim($_POST['calle'] ?? ''), MB_CASE_TITLE, 'UTF-8');
+            if ($calle !== '' && (
+                !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.]+$/u', $calle) ||
+                preg_match('/([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/iu', $calle) ||
+                preg_match('/\.{2,}/', $calle) ||
+                preg_match('/[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ]{18,}/u', $calle)
+                )
+                ){
+                    $_SESSION['aviso_modal'] = [
+                        'titulo' => 'Calle inválida',
+                        'mensaje' => 'Verifica el nombre de la calle',
+                        'tipo' => 'warning'
+                    ];
+                    header("Location: /RUPE/controladores/usuarios/personalusu.php");
+                    exit();
+                }
+           
             $numint = mb_strtoupper(trim($_POST['numint'] ?? ''), 'UTF-8');
             $numext = mb_strtoupper(trim($_POST['numext'] ?? ''), 'UTF-8');
 

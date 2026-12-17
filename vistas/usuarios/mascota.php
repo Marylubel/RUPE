@@ -53,17 +53,23 @@
 
                                 <!-- Botón para seleccionar foto -->
                                 <div>
-                                    <label for="foto" class="form-label fw-bold mb-1 small">Selecciona una foto de su Mascota</label>
+                                    <label for="foto" class="form-label fw-bold mb-1 small">Seleccione una foto de su Mascota</label>
                                     <?php
                                     $mensajeErrorFoto = $_SESSION['error_foto'] ?? '';
                                     unset($_SESSION['error_foto']);
+                                    $fotoGuardada = !empty($mascota['id_mascota']) && !empty($mascota['foto']);
                                     ?>
-                                    <input class="form-control form-control-sm" type="file" id="foto" name="foto"
-                                        accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" onchange="visualizarFotoMascota(this)" required>
-                                    <div id="errorFoto" class="text-danger small mt-1" style="display:none;">
+                                    <input class="form-control form-control-sm <?= !empty($mensajeErrorFoto) ? 'is-invalid' : '' ?>"
+                                        type="file" id="foto" name="foto"
+                                        accept=".jpg,.jpeg,.png,image/jpeg,image/png,"
+                                        data-tiene-foto="<?= $fotoGuardada ? '1' : '0' ?>"
+                                        <?= !$fotoGuardada ? 'required' : '' ?>
+                                        onchange="visualizarFotoMascota(this)">
+                                    <div id="errorFoto" class="text-danger small mt-1" style="display: <?= !empty($mensajeErrorFoto) ? 'block' : 'none' ?>;">
                                         <?= htmlspecialchars($mensajeErrorFoto) ?>
                                     </div>
-                                    <div class="form-text" style="font-size: 0.75rem;">Se permiten formatos: JPG, PNG. Máximo 2MB.</div>
+                                    <div class="form-text" style="font-size: 0.75rem;">
+                                        <?= $fotoGuardada ? 'Seleccione solo si desea reemplazar la foto actual.' : '' ?><br>Se permiten formatos: JPG, PNG. Máximo 2MB.</div>
                                 </div>
                             </div>
                         </div>
@@ -114,6 +120,7 @@
                         </div>
                         <div class="col-md-2 text-center">
                             <img id="foto_referencia_raza" src="/RUPE/assets/fotos/Mascota.jpg"
+                                onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg';"
                                 alt="Referencia" class="img-thumbnail shadow-sm" style="height: 65px; width: 65px; object-fit: cover;">
                             <div class="form-text" style="font-size: 0.7rem;">Foto Muestra</div>
                         </div>
@@ -221,15 +228,18 @@
                             <div class="modal-dialog modal-dialog-centered modal-sm">
                                 <div class="modal-content border-0 shadow">
                                     <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
-                                        <h5 class="modal-title fw-bold">Confirmar registro</h5>
-                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                        <h6 class="modal-title fw-bold mb-0"><?= !empty($mascota['id_mascota']) ? 'Confirmar modificación' : 'Confirmar registro' ?>
+                                        </h6>
+                                        <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                                     </div>
                                     <div class="modal-body text-center py-3 px-3">
-                                        <p class="fs-6 mb-0 text-dark">¿Estás seguro de que deseas guardar la información de tu mascota?</p>
+                                        <p class="fs-6 mb-0 text-dark"><?= !empty($mascota['id_mascota'])
+                                                                            ? '¿Deseas guardar los cambios realizados?'
+                                                                            : '¿Confirma el registro de su mascota' ?></p>
                                     </div>
-                                    <div class="modal-footer justify-content-center border-0 pb-3 pt-0">
-                                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Cancelar</button>
-                                        <button type="button" id="btnConfirmarEnvioMascota" class="btn px-4 fw-bold text-white" style="background-color: #387BA7;">
+                                    <div class="modal-footer justify-content-center border-0 pb-3 gap-2">
+                                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="button" id="btnConfirmarEnvioMascota" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
                                             Sí, guardar
                                         </button>
                                     </div>
@@ -255,8 +265,8 @@
             </form>
         </main>
     </div>
-    <script src="../assets/js/bootstrap.bundle.min.js"></script>
-    <script src="../assets/js/form-validation.js"></script>
+    
+    <script src="/RUPE/assets/js/form-validation.js"></script>
 
 </body>
 
@@ -342,7 +352,7 @@
 
         const formatearNombre = (texto) => {
             return texto
-                .toLocaleUpperCase('es-MX')
+                .toLocaleLowerCase('es-MX')
                 .replace(/(^|\s)([a-záéíóúñü])/g, (m, esp, letra) => esp + letra.toLocaleUpperCase('es-MX'));
         };
 
@@ -398,7 +408,7 @@
                 errorNombre.style.display = 'block';
                 return false;
             }
-            if (!regexMascota.test(val) || !alMenosUnaLetra.test(val)) {
+            if (!regexLetras.test(val) || !alMenosUnaLetra.test(val)) {
                 inputNombre.classList.add('is-invalid');
                 errorNombre.textContent = 'Valor no válido: solo se permiten letras y espacios (no números ni símbolos).';
                 errorNombre.style.display = 'block';
@@ -455,7 +465,7 @@
                         const option = document.createElement('option');
                         option.value = r.id_raza;
                         option.textContent = r.nom_raza;
-                        option.dataset.foto = r.foto || '/RUPE/assets/fotos/Mascotas.jpg';
+                        option.dataset.foto = r.foto || '/RUPE/assets/fotos/Mascota.jpg';
 
                         // Selecciona automaticamente la raza guardada al editar
                         if (razaGuardada && String(r.id_raza) === String(razaGuardada)) {
@@ -674,7 +684,7 @@
                 return false;
             }
             if (mostrarSiVacio && (valTrim.length < 8 || !palabrasVocal(valTrim))) {
-                inputSenasMasc.classList.remove('is-invalid');
+                inputSenasMasc.classList.add('is-invalid');
                 if (errorSenasMasc) {
                     errorSenasMasc.textContent = 'Describa las señas con al menos dos palabras';
                     errorSenasMasc.style.display = 'block';
@@ -698,7 +708,7 @@
             //Evita multiples espacios seguidos
             if (/\s{2,}/.test(this.value)) {
                 const pos = this.selectionStart;
-                this.value = this.value.replace(/\s{2.}/g, ' ');
+                this.value = this.value.replace(/\s{2,}/g, ' ');
                 this.setSelectionRange(pos - 1, pos - 1);
             }
             actualizarContadorSenas();
@@ -708,17 +718,29 @@
         inputSenasMasc.addEventListener('blur', function() {
             this.value = this.value.trim();
             actualizarContadorSenas();
-            validarSenas(true);
+            if (validarSenas(true)) {
+                this.value = this.value
+                .toLocaleLowerCase('es-MX')
+                .replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g, (m, inicio, letra) => inicio + letra.toLocaleUpperCase('es-MX'));
+            }
         });
     }
     //Mostrar foto del catalogo
     function mostrarFotoCatalogo() {
         const selectRaza = document.getElementById('id_raza');
+        const imgRef = document.getElementById('foto_referencia_raza');
+        if (!selectRaza || !imgRef) return;
+
         const opcion = selectRaza.options[selectRaza.selectedIndex];
-        if (opcion && opcion.dataset.foto) {
-            document.getElementById('foto_referencia_raza').src = opcion.dataset.foto;
-        }
+        const rutaDefecto = '/RUPE/assets/fotos/Mascota.jpg';
+
+        imgRef.onerror = function() {
+            this.onerror = null;
+            this.src = rutaDefecto;
+        };
+        imgRef.src = (opcion && opcion.dataset.foto) ? opcion.dataset.foto : rutaDefecto;
     }
+
     //Para que no haya signos negativos en el peso
     const inputPeso = document.getElementById('peso_aprox');
     if (inputPeso) {
@@ -773,7 +795,7 @@
                 //busca el error 
                 const errDiv = document.getElementById('error_' + campo.id) || document.getElementById(campo.id + 'Error');
 
-                if (vacio || campo.classList.contains('is-invalild')) {
+                if (vacio || campo.classList.contains('is-invalid')) {
                     campo.classList.add('is-invalid');
                     if (errDiv) errDiv.style.display = 'block';
                     formularioValido = false;
@@ -893,7 +915,7 @@
                     return;
                 }
             }
-            // Después de Señas particulares, lleva el foco al botón Guardar
+            // Después de Señas particulares, lleva al botón Guardar
             const btnGuardar = document.getElementById('btnGuardar') || document.querySelector('button[type="submit"]');
             if (btnGuardar) btnGuardar.focus();
         }
