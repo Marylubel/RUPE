@@ -49,6 +49,33 @@ class Mascotausu
             return [];
         }
     }
+    //Se verifica que el usuario no registre varias mascotas con el mismo nombre
+    public function existeMascota($id_usuario, $nombre, $id_mascota_excluir = null) {
+        if (empty($id_usuario) || trim($nombre) === '') {
+            return false;
+        }
+        try {
+            $sql = "SELECT COUNT(*) FROM mascotas
+            WHERE id_usuario = :id_usuario
+            AND LOWER(TRIM(nombre)) = LOWER(TRIM(:nombre))
+            AND estatus = 1";
+            $params = [
+                ':id_usuario' => $id_usuario,
+                ':nombre' => $nombre
+            ];
+            if (!empty($id_mascota_excluir)) {
+                $sql .= "AND id_mascota != :id_mascota";
+                $params[':id_mascota'] = $id_mascota_excluir;
+            }
+            $stmt = $this->pdo->prepare($sql);
+            $stmt-> execute($params);
+            $total = (int)$stmt->fetchColumn();
+            return $total > 0;
+        } catch (PDOException $e) {
+            error_log("Error existeMascota: " . $e->getMessage());
+            return false;
+        }
+    }
 
     // Busca el id_catalogo de esa raza o lo crea automáticamente si el admin aún no sube foto
     public function obtenerOCrearIdCatalogo($id_raza)
@@ -65,10 +92,12 @@ class Mascotausu
             if ($id_catalogo) {
                 return $id_catalogo;
             }
+            $perfijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+            $fotoDefault = $perfijoWeb . '/assets/fotos/Mascota.jpg';
 
-            $sqlInsert = "INSERT INTO catalogos (id_razas, foto) VALUES (:id_raza, '/RUPE/assets/fotos/Mascota.jpg')";
+            $sqlInsert = "INSERT INTO catalogos (id_razas, foto) VALUES (:id_raza, :foto')";
             $stmtInsert = $this->pdo->prepare($sqlInsert);
-            $stmtInsert->execute([':id_raza' => $id_raza]);
+            $stmtInsert->execute([':id_raza' => $id_raza, 'foto' => $fotoDefault]);
             return $this->pdo->lastInsertId();
         } catch (PDOException $e) {
             return null;
@@ -104,7 +133,8 @@ class Mascotausu
                 ':peso_aprox'      => $peso_aprox
             ]);
         } catch (PDOException $e) {
-            die("Error al registrar la mascota: " . $e->getMessage());
+            error_log("Error al registrar la mascota: " . $e->getMessage());
+            return false;
         }
     }
     //Consulta de las mascotas registradas por usuario en caso de tener varias
@@ -181,7 +211,8 @@ class Mascotausu
                 ':id_usuario'      => $id_usuario
             ]);
         } catch (PDOException $e) {
-            die("Error al modificar la mascota: " . $e->getMessage());
+            error_log("Error al modificar la mascota: " . $e->getMessage());
+            return false;
         }
     }
     public function eliminarMascota($id_mascota, $id_usuario) 
@@ -190,8 +221,10 @@ class Mascotausu
             $sql = "UPDATE mascotas SET estatus = 0
             WHERE id_mascota = :id_mascota AND id_usuario = :id_usuario";
             $stmt = $this->pdo->prepare($sql);
-            return $stmt->execute([':id_mascota' => $id_mascota,
-                ':id_usuario' => $id_usuario]);
+            return $stmt->execute([
+                ':id_mascota' => $id_mascota,
+                ':id_usuario' => $id_usuario
+                ]);
         } catch (PDOException $e){
             return false;
         }

@@ -11,7 +11,7 @@ class Cuentausu
         $this->pdo = BasedeDatos::conectar();
     }
 
-    // 1. Verificar si la contraseña actual ingresada coincide con la de la BD
+    // Verificar si la contraseña actual ingresada coincide con la de la BD
     public function verificarContrasenaActual($id_usuario, $contrasena_actual)
     {
         try {
@@ -26,13 +26,13 @@ class Cuentausu
             }
 
             // Soporta tanto contraseñas encriptadas con password_hash como texto plano (por si hay usuarios de prueba)
-            return password_verify($contrasena_actual, $hash) || $contrasena_actual === $hash;
+            return password_verify($contrasena_actual, $hash);
         } catch (PDOException $e) {
             return false;
         }
     }
 
-    // 2. Actualizar la contraseña encriptada
+    //Actualizar la contraseña encriptada
     public function actualizarContrasena($id_usuario, $contrasena_nueva)
     {
         try {
@@ -48,7 +48,7 @@ class Cuentausu
         }
     }
 
-    // 3. Borrado lógico de la cuenta del usuario (cambia estatus = 0)
+    //Borrado lógico de la cuenta del usuario (cambia estatus = 0)
     public function eliminarCuentaLogica($id_usuario)
     {
         try {
@@ -58,12 +58,9 @@ class Cuentausu
             $stmt->execute([':id' => $id_usuario]);
 
             $stmt = $this->pdo->prepare("UPDATE perfiles_personal SET estatus = 0 WHERE id_usuario = :id");
-            $stmt->execute([':id' => $id_usuario]);
-            //$sql = "UPDATE usuarios SET estatus = 0 WHERE id_usuario = :id_usuario";
-            //$stmt = 
+            $stmt->execute([':id' => $id_usuario]);            
             $this->pdo->commit();
-            return true; 
-            //$stmt->execute([':id_usuario' => $id_usuario]);
+            return true;             
         } catch (PDOException $e) {
             if ($this->pdo->inTransaction()){
                 $this->pdo->rollBack();
