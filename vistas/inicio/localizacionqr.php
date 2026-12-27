@@ -72,7 +72,7 @@
                         <h5 class="fw-bold mb-0" style="color: #0f4264;">Reportar Ubicación de la Mascota</h5>
                     </div>
                     <div class="card-body p-4">
-                        <form action="/RUPE/controladores/localizacion.php" method="POST" enctype="multipart/form-data">
+                        <form id="form-localizacion-qr" action="/RUPE/controladores/localizacion.php" method="POST" enctype="multipart/form-data">
                             <input type="hidden" name="id_reporte_padre" value="<?= $reporte['id_reporte'] ?>">
 
                             <!-- Tipo de reporte -->
@@ -123,34 +123,33 @@
                             </div>
 
 
-                            <!-- Fotografía de evidencia -->
+                            <!-- Fotografía de evidencia: TUS DOS BOTONES ORIGINALES -->
                             <div class="mb-3">
                                 <label class="form-label fw-bold">Fotografía de la mascota <span class="text-muted fw-normal small">(opcional)</span></label>
 
-                                <!-- Inputs reales ocultos (ambos con name="foto"; sin capture="environment" para no saturar la RAM del celular) -->
-                                <input type="file" class="visually-hidden" id="foto_camara" name="foto" accept="image/*" capture="environment" onchange="seleccionarEvidencia(this, 'foto_galeria')">
+                                <!-- Sin capture="environment" para que Android no mate la pestaña por falta de RAM -->
+                                <input type="file" class="visually-hidden" id="foto_camara" name="foto" accept="image/*" capture onchange="seleccionarEvidencia(this, 'foto_galeria')">
                                 <input type="file" class="visually-hidden" id="foto_galeria" name="foto" accept="image/jpeg,image/png,image/webp" onchange="seleccionarEvidencia(this, 'foto_camara')">
 
-
-                                <!-- Botones visibles para el usuario -->
+                                <!-- Usa <label for="..."> en lugar de <button onclick="..."> para que el navegador móvil nunca bloquee la apertura de cámara -->
                                 <div class="d-flex flex-wrap gap-2">
-                                    <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="document.getElementById('foto_camara').click()">
+                                    <label for="foto_camara" class="btn btn-outline-primary btn-sm fw-semibold mb-0" style="cursor: pointer;">
                                         <i class="bi bi-camera-fill me-1"></i> Tomar foto con cámara
-                                    </button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="document.getElementById('foto_galeria').click()">
+                                    </label>
+                                    <label for="foto_galeria" class="btn btn-outline-secondary btn-sm fw-semibold mb-0" style="cursor: pointer;">
                                         <i class="bi bi-image me-1"></i> Subir desde galería / archivo
-                                    </button>
+                                    </label>
                                     <button type="button" id="btn_quitar_foto" class="btn btn-outline-danger btn-sm d-none" onclick="quitarEvidencia()">
                                         <i class="bi bi-trash me-1"></i> Quitar
                                     </button>
                                 </div>
 
-                                <div class="form-text small">Puedes tomar una foto con tu cámara o seleccionarla de tu galería (máx. 8MB, se optimiza automáticamente en el servidor).</div>
+                                <div class="form-text small">Puedes tomar una foto con tu cámara o seleccionarla de tu galería (máx. 8MB).</div>
                                 <div id="aviso_foto_lista" class="text-success small fw-semibold mt-1" style="display:none;"></div>
                                 <div id="error_foto" class="text-danger small mt-1" style="display:none;"></div>
                             </div>
 
-                            <!-- 5. Comentarios breves opcionales -->
+                            <!-- Comentarios -->
                             <div class="mb-4">
                                 <label for="comentarios" class="form-label fw-semibold">Observaciones adicionales <span class="text-muted fw-normal small">(opcional)</span></label>
                                 <textarea class="form-control" id="comentarios" name="comentarios" rows="2" maxlength="300"
@@ -159,15 +158,16 @@
                                     <div id="error_comentarios" class="text-danger small" style="display:none;"></div>
                                     <div id="contador_comentarios" class="form-text small ms-auto">0 / 300 caracteres</div>
                                 </div>
+                            </div>
 
-                                <div class="d-flex gap-2">
-                                    <button type="submit" id="btnEnviarLocalizacion" class="btn btn-sm fw-bold text-dark w-50 d-flex align-items-center justify-content-center" style="background-color: #75b0d7;">
-                                        Enviar Reporte de Avistamiento
-                                    </button>
-                                    <a href="/RUPE/index.php" class="btn btn-outline-secondary btn-sm fw-bold w-50 d-flex align-items-center justify-content-center">
-                                        Cancelar
-                                    </a>
-                                </div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" id="btnEnviarLocalizacion" class="btn btn-sm fw-bold text-dark w-50 d-flex align-items-center justify-content-center" style="background-color: #75b0d7;">
+                                    Enviar Reporte de Avistamiento
+                                </button>
+                                <a href="/RUPE/index.php" class="btn btn-outline-secondary btn-sm fw-bold w-50 d-flex align-items-center justify-content-center">
+                                    Cancelar
+                                </a>
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -181,6 +181,8 @@
         const bloque = document.getElementById('bloque-contacto-resguardo');
         const inpNombre = document.getElementById('nombre_invitado');
         const inpTelefono = document.getElementById('telefono_invitado');
+        const errNombre = document.getElementById('error_nombre_invitado');
+        const errTelefono = document.getElementById('error_telefono_invitado');
         const btnEnviar = document.getElementById('btnEnviarLocalizacion');
 
         if (!radioSi || !bloque || !inpNombre || !inpTelefono) return;
@@ -198,9 +200,12 @@
             inpTelefono.value = '';
             inpNombre.classList.remove('is-invalid');
             inpTelefono.classList.remove('is-invalid');
+            if (errNombre) errNombre.style.display = 'none';
+            if (errTelefono) errTelefono.style.display = 'none';
             if (btnEnviar) btnEnviar.textContent = 'Enviar Reporte de Avistamiento';
         }
     }
+
 
     function seleccionarEvidencia(inputActivo, idOtroInput) {
         const otroInput = document.getElementById(idOtroInput);
@@ -233,10 +238,11 @@
             return;
         }
 
-        inputActivo.disabled = false;
+        // Solo el input con foto conserva name="foto"
+        inputActivo.setAttribute('name', 'foto');
         if (otroInput) {
             otroInput.value = '';
-            otroInput.disabled = true;
+            otroInput.removeAttribute('name');
         }
 
         if (avisoDiv) {
@@ -255,11 +261,11 @@
 
         if (inpCamara) {
             inpCamara.value = '';
-            inpCamara.disabled = false;
+            inpCamara.setAttribute('name', 'foto');
         }
         if (inpGaleria) {
             inpGaleria.value = '';
-            inpGaleria.disabled = false;
+            inpGaleria.setAttribute('name', 'foto');
         }
         if (avisoDiv) avisoDiv.style.display = 'none';
         if (btnQuitar) btnQuitar.classList.add('d-none');
@@ -436,6 +442,60 @@
             return true;
         }
 
+        function validarTelefonoLocalizacion(esBlur = false) {
+            if (!inpTelefono || !radioSi || !radioSi.checked) return true;
+
+            const telVal = inpTelefono.value.replace(/[^0-9]/g, '');
+            inpTelefono.value = telVal;
+
+            if (telVal === '') {
+                if (esBlur) {
+                    inpTelefono.classList.add('is-invalid');
+                    if (errTelefono) {
+                        errTelefono.textContent = 'El teléfono de contacto es obligatorio al tenerla en resguardo.';
+                        errTelefono.style.display = 'block';
+                    }
+                    return false;
+                }
+                inpTelefono.classList.remove('is-invalid');
+                if (errTelefono) errTelefono.style.display = 'none';
+                return false;
+            }
+
+            if (telVal.length < 10) {
+                if (esBlur) {
+                    inpTelefono.classList.add('is-invalid');
+                    if (errTelefono) {
+                        errTelefono.textContent = 'El teléfono debe tener exactamente 10 dígitos.';
+                        errTelefono.style.display = 'block';
+                    }
+                    return false;
+                }
+                inpTelefono.classList.remove('is-invalid');
+                if (errTelefono) errTelefono.style.display = 'none';
+                return false;
+            }
+
+            if (/^(\d)\1{9}$/.test(telVal)) {
+                inpTelefono.classList.add('is-invalid');
+                if (errTelefono) {
+                    errTelefono.textContent = 'Ingresa un número de teléfono real (no repitas el mismo dígito).';
+                    errTelefono.style.display = 'block';
+                }
+                return false;
+            }
+
+            inpTelefono.classList.remove('is-invalid');
+            if (errTelefono) errTelefono.style.display = 'none';
+            return true;
+        }
+
+        if (inpTelefono) {
+            inpTelefono.addEventListener('input', () => validarTelefonoLocalizacion(false));
+            inpTelefono.addEventListener('blur', () => validarTelefonoLocalizacion(true));
+        }
+
+
         if (inpCalle) {
             inpCalle.addEventListener('input', () => validarCalleLocalizacion(false));
             inpCalle.addEventListener('blur', () => validarCalleLocalizacion(true));
@@ -447,29 +507,18 @@
         }
 
         // Validación completa al enviar el formulario
+        // Validación completa al enviar el formulario
         const formLoc = document.getElementById('form-localizacion-qr');
         if (formLoc) {
             formLoc.addEventListener('submit', function(e) {
                 const calleOk = validarCalleLocalizacion(true);
                 const nombreOk = validarNombreLocalizacion(true);
-                let telOk = true;
+                const telOk = validarTelefonoLocalizacion(true);
+                const comentOk = typeof validarComentariosLocalizacion === 'function'
+                    ? validarComentariosLocalizacion(true)
+                    : true;
 
-                if (radioSi && radioSi.checked && inpTelefono) {
-                    const telVal = inpTelefono.value.replace(/[^0-9]/g, '');
-                    if (telVal.length !== 10 || /^(\d)\1{9}$/.test(telVal)) {
-                        inpTelefono.classList.add('is-invalid');
-                        if (errTelefono) {
-                            errTelefono.textContent = 'Ingresa un teléfono válido de 10 dígitos (sin repetir el mismo número).';
-                            errTelefono.style.display = 'block';
-                        }
-                        telOk = false;
-                    } else {
-                        inpTelefono.classList.remove('is-invalid');
-                        if (errTelefono) errTelefono.style.display = 'none';
-                    }
-                }
-
-                if (!calleOk || !nombreOk || !telOk) {
+                if (!calleOk || !nombreOk || !telOk || !comentOk) {
                     e.preventDefault();
                     const primerInvalido = formLoc.querySelector('.is-invalid');
                     if (primerInvalido) primerInvalido.focus();
