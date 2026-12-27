@@ -97,7 +97,7 @@
                             <div class="row g-3 mb-3">
                                 <div class="col-md-3">
                                     <label for="fecha" class="form-label fw-semibold">Fecha del extravío <span class="text-danger">*</span></label>
-                                    <input type="date" class="form-control" id="fecha" name="fecha" min="2026-12-01"
+                                    <input type="date" class="form-control" id="fecha" name="fecha" min="2026-01-01"
                                         max="<?= date('Y-m-d') ?>"
                                         value="<?= htmlspecialchars($reporte['fecha'] ?? '') ?>" required>
                                     <div id="error_fecha" class="text-danger small mt-1" style="display: none;">
@@ -241,7 +241,7 @@
                         <div class="col-md-6">
                             <a href="<?= !empty($reporte) ? '/RUPE/controladores/usuarios/reportesusu.php?accion=listar' : '/RUPE/index.php?c=perfilusuario&a=Inicio' ?>"
                                 class="btn btn-outline-secondary btn-lg w-100 fw-bold shadow-sm">
-                                Cancelar y Regresar
+                                Cancelar
                             </a>
                         </div>
                     </div>
@@ -1035,14 +1035,14 @@
         }
     });
 
-    //validar fecha de extravío desde 01/12/2026
+    //validar fecha de extravío desde 01/01/2026
     const inputFecha = document.getElementById('fecha');
     const errorFecha = document.getElementById('error_fecha');
 
     if (inputFecha) {
         const validarFecha = (avanzar = false) => {
             const val = inputFecha.value;
-            const fechaMinima = '2026-12-01';
+            const fechaMinima = '2026-01-01';
             const fechaMaxima = inputFecha.getAttribute('max') || new Date().toISOString().split('T')[0];
 
             if (!val) {
@@ -1058,7 +1058,7 @@
             if (isNaN(anio) || anio < 2026 || val < fechaMinima) {
                 inputFecha.classList.add('is-invalid');
                 if (errorFecha) {
-                    errorFecha.textContent = 'La fecha no puede ser anterior al 01/12/2026';
+                    errorFecha.textContent = 'La fecha no puede ser anterior al 01/01/2026';
                     errorFecha.style.display = 'block';
                 }
                 return false;

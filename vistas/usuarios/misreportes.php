@@ -83,22 +83,31 @@
                                                             data-bs-toggle="collapse" data-bs-target="#aviso-<?= $av['id_reporte'] ?>">
                                                             <?php if ($av['en_resguardo'] == 1): ?>
                                                                 <span class="badge bg-success me-1">EN RESGUARDO</span>
+                                                                <?= htmlspecialchars($av['nombre_invitado'] ?? 'Ciudadano') ?>
                                                             <?php else: ?>
                                                                 <span class="badge bg-secondary me-1">AVISTAMIENTO</span>
+                                                                Ciudadano anónimo
                                                             <?php endif; ?>
-                                                            <?= htmlspecialchars($av['nombre_invitado']) ?>
+
                                                         </button>
                                                     </h2>
                                                     <div id="aviso-<?= $av['id_reporte'] ?>" class="accordion-collapse collapse" data-bs-parent="#acc-<?= $r['id_reporte'] ?>">
                                                         <div class="accordion-body p-2 small bg-light">
-                                                            <div class="mb-1"><strong>Teléfono:</strong> <a href="tel:<?= htmlspecialchars($av['telefono_invitado']) ?>"><?= htmlspecialchars($av['telefono_invitado']) ?></a></div>
+                                                            <?php if ($av['en_resguardo'] == 1 && !empty($av['telefono_invitado'])) : ?>
+                                                                <div class="mb-1"><strong>Teléfono:</strong> <a href="tel:<?= htmlspecialchars($av['telefono_invitado']) ?>"><?= htmlspecialchars($av['telefono_invitado']) ?></a></div>
+                                                            <?php endif; ?>
                                                             <div class="mb-1"><strong>Ubicación:</strong> <?= htmlspecialchars($av['calle']) ?></div>
                                                             <div class="mb-1"><strong>Fecha/Hora:</strong> <?= date('d/m/Y', strtotime($av['fecha'])) ?> <?= substr($av['hora'], 0, 5) ?></div>
                                                             <?php if (!empty($av['comentarios'])): ?>
                                                                 <div class="mb-1"><strong>Nota:</strong> <?= htmlspecialchars($av['comentarios']) ?></div>
                                                             <?php endif; ?>
                                                             <?php if (!empty($av['foto'])): ?>
-                                                                <a href="<?= htmlspecialchars($av['foto']) ?>" target="_blank" class="btn btn-outline-dark btn-sm mt-1 w-100">Ver foto enviada</a>
+                                                                <?php $rutaFotoAviso = '/' . ltrim(str_replace('/RUPE/', '/', $av['foto']), '/'); ?>
+                                                                <button type="button"
+                                                                    class="btn btn-outline-dark btn-sm mt-1 w-100 fw-semibold"
+                                                                    onclick="verFotoAvisoModal('<?= htmlspecialchars($rutaFotoAviso, ENT_QUOTES) ?>')">
+                                                                    <i class="bi bi-image me-1"></i> Ver foto enviada
+                                                                </button>
                                                             <?php endif; ?>
                                                         </div>
                                                     </div>
@@ -142,7 +151,7 @@
                                     <?php endif; ?>
                                 </div>
 
-                                <!-- Fila 2: Editar + Eliminar -->
+                                <!-- fila 2: Editar y Eliminar -->
                                 <div class="d-flex gap-2">
                                     <?php if (!$esLocalizado): ?>
                                         <a href="/RUPE/controladores/usuarios/reportesusu.php?id=<?= $r['id_reporte'] ?>"
@@ -172,7 +181,7 @@
         <?php endif; ?>
     </section>
 </main>
-<!-- Modal Compacto Reutilizable para Acciones en Mis Reportes -->
+<!-- Modal para Acciones en Mis Reportes -->
 <div class="modal fade" id="modalConfirmarAccionReporte" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow">
@@ -192,27 +201,51 @@
         </div>
     </div>
 </div>
+<!-- Modal para visualizar la foto enviada en el aviso -->
+<div class="modal fade" id="modalVerFotoAviso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white py-2">
+                <h6 class="modal-title fw-bold mb-0">Fotografía de Evidencia</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center bg-black p-2">
+                <img id="img-modal-aviso"
+                     src=""
+                     onerror="this.onerror=null; this.src='/assets/fotos/Mascota.jpg';"
+                     alt="Fotografía enviada"
+                     class="img-fluid rounded"
+                     style="max-height: 75vh; object-fit: contain;">
+            </div>
+            <div class="modal-footer py-2 justify-content-center">
+                <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> Salir / Cerrar foto
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
     function confirmarAccionReporte(enlace) {
-        const url         = enlace.getAttribute('href');
+        const url = enlace.getAttribute('href');
         const textoTitulo = enlace.getAttribute('data-titulo') || 'Confirmar acción';
-        const textoMsg    = enlace.getAttribute('data-mensaje') || '¿Deseas continuar?';
+        const textoMsg = enlace.getAttribute('data-mensaje') || '¿Deseas continuar?';
         const colorHeader = enlace.getAttribute('data-color') || 'bg-danger';
-        const claseBoton  = enlace.getAttribute('data-btn-clase') || 'btn-danger';
+        const claseBoton = enlace.getAttribute('data-btn-clase') || 'btn-danger';
 
         const modalEl = document.getElementById('modalConfirmarAccionReporte');
 
         if (modalEl && window.bootstrap && window.bootstrap.Modal) {
-            const header  = document.getElementById('headerModalReporte');
-            const titulo  = document.getElementById('tituloModalReporte');
+            const header = document.getElementById('headerModalReporte');
+            const titulo = document.getElementById('tituloModalReporte');
             const mensaje = document.getElementById('mensajeModalReporte');
-            const btnSi   = document.getElementById('btnConfirmarAccionReporte');
+            const btnSi = document.getElementById('btnConfirmarAccionReporte');
 
             if (header) {
                 header.className = 'modal-header py-2 ' + (colorHeader.includes('text-dark') ? colorHeader : 'text-white ' + colorHeader);
             }
-            if (titulo)  titulo.textContent  = textoTitulo;
+            if (titulo) titulo.textContent = textoTitulo;
             if (mensaje) mensaje.textContent = textoMsg;
             if (btnSi) {
                 btnSi.href = url;
@@ -224,23 +257,16 @@
         }
 
         return window.confirm(textoTitulo + '\n\n' + textoMsg);
-    }  
-    
-    </script>
+    }
+    function verFotoAvisoModal(rutaFoto) {
+    const imgModal = document.getElementById('img-modal-aviso');
+    const modalEl  = document.getElementById('modalVerFotoAviso');
+    if (!imgModal || !modalEl) return;
 
+    imgModal.src = rutaFoto;
+    if (typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-   
+</script>

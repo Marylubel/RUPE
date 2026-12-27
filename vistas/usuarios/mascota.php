@@ -30,7 +30,7 @@
 
     <div class="container">
         <main>
-            <form id="form-mascota" action="/RUPE/controladores/usuarios/mascotausu.php" method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+            <form id="form-mascota" action="/RUPE/controladores/usuarios/mascotausu.php" method="POST" enctype="multipart/form-data" class="" novalidate>
                 <input type="hidden" name="id_mascota" value="<?= htmlspecialchars($mascota['id_mascota']  ?? ''); ?>">
 
                 <section class="py-5">
@@ -40,233 +40,243 @@
                         <div class="row align-items-center justify-content-center g-3">
                             <div class="col-auto text-center">
                                 <div class="mb-2 position-relative d-inline-block">
+                                    <?php
+                                    $prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+                                    $fotoMascota = !empty($mascota['foto']) ? $mascota['foto'] : '/assets/fotos/Mascota.jpg';
+                                    if ($prefijoWeb !== '' && strpos($fotoMascota, '/RUPE/') !== 0) {
+                                        $fotoMascota = $prefijoWeb . '/' . ltrim($fotoMascota, '/');
+                                    } elseif ($prefijoWeb === '' && strpos($fotoMascota, '/RUPE/') === 0) {
+                                        $fotoMascota = str_replace('/RUPE/', '/', $fotoMascota);
+                                    }
+                                    ?>
                                     <img id="img-visualizacion-mascota" class="d-block mx-auto rounded-circle border shadow-sm"
-                                        src="<?= htmlspecialchars($mascota['foto'] ?? '/RUPE/assets/fotos/Mascota.jpg'); ?>"
+                                        src="<?= htmlspecialchars($fotoMascota); ?>"
                                         alt="Foto de mascota"
                                         width="120" height="120" style="object-fit: cover;">
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-7">
+                            <h4 class="mb-2 text-md-start text-center">Registro de Mascota</h4>
+                            <p class="text-muted fs-6 mb-2 text-md-start text-center">Ingrese la información de su Mascota y suba una fotografía reciente para su identificación.</p>
+
+                            <!-- Botón para seleccionar foto -->
+                            <div>
+                                <label for="foto" class="form-label fw-bold mb-1 small">Seleccione una foto de su Mascota</label>
+                                <?php
+                                $mensajeErrorFoto = $_SESSION['error_foto'] ?? '';
+                                unset($_SESSION['error_foto']);
+                                $fotoGuardada = !empty($mascota['id_mascota']) && !empty($mascota['foto']);
+                                ?>
+                                <input class="form-control form-control-sm <?= !empty($mensajeErrorFoto) ? 'is-invalid' : '' ?>"
+                                    type="file" id="foto" name="foto"
+                                    accept=".jpg,.jpeg,.png,image/jpeg,image/png,"
+                                    data-tiene-foto="<?= $fotoGuardada ? '1' : '0' ?>"
+                                    <?= !$fotoGuardada ? 'required' : '' ?>
+                                    onchange="visualizarFotoMascota(this)">
+                                <div id="errorFoto" class="text-danger small mt-1" style="display: <?= !empty($mensajeErrorFoto) ? 'block' : 'none' ?>;">
+                                    <?= htmlspecialchars($mensajeErrorFoto) ?>
                                 </div>
-                            </div>
-
-                            <div class="col-md-7">
-                                <h4 class="mb-2 text-md-start text-center">Registro de Mascota</h4>
-                                <p class="text-muted fs-6 mb-2 text-md-start text-center">Ingrese la información de su Mascota y suba una fotografía reciente para su identificación.</p>
-
-                                <!-- Botón para seleccionar foto -->
-                                <div>
-                                    <label for="foto" class="form-label fw-bold mb-1 small">Seleccione una foto de su Mascota</label>
-                                    <?php
-                                    $mensajeErrorFoto = $_SESSION['error_foto'] ?? '';
-                                    unset($_SESSION['error_foto']);
-                                    $fotoGuardada = !empty($mascota['id_mascota']) && !empty($mascota['foto']);
-                                    ?>
-                                    <input class="form-control form-control-sm <?= !empty($mensajeErrorFoto) ? 'is-invalid' : '' ?>"
-                                        type="file" id="foto" name="foto"
-                                        accept=".jpg,.jpeg,.png,image/jpeg,image/png,"
-                                        data-tiene-foto="<?= $fotoGuardada ? '1' : '0' ?>"
-                                        <?= !$fotoGuardada ? 'required' : '' ?>
-                                        onchange="visualizarFotoMascota(this)">
-                                    <div id="errorFoto" class="text-danger small mt-1" style="display: <?= !empty($mensajeErrorFoto) ? 'block' : 'none' ?>;">
-                                        <?= htmlspecialchars($mensajeErrorFoto) ?>
-                                    </div>
-                                    <div class="form-text" style="font-size: 0.75rem;">
-                                        <?= $fotoGuardada ? 'Seleccione solo si desea reemplazar la foto actual.' : '' ?><br>Se permiten formatos: JPG, PNG. Máximo 2MB.</div>
-                                </div>
+                                <div class="form-text" style="font-size: 0.75rem;">
+                                    <?= $fotoGuardada ? 'Seleccione solo si desea reemplazar la foto actual.' : '' ?><br>Se permiten formatos: JPG, PNG. Máximo 2MB.</div>
                             </div>
                         </div>
                     </div>
-                </section>
-                <!-- Encabezado datos de la mascota -->
-                <div class="col-12 mx-auto">
-                    <h4 class="mb-1">Datos de su Mascota</h4>
-                    <div class="text-danger small mt-2 mb-2">
-                        * Campos obligatorios
-                    </div>
+    </div>
+    </section>
+    <!-- Encabezado datos de la mascota -->
+    <div class="col-12 mx-auto">
+        <h4 class="mb-1">Datos de su Mascota</h4>
+        <div class="text-danger small mt-2 mb-2">
+            * Campos obligatorios
+        </div>
 
-                    <!-- Primera línea del formulario -->
-                    <div class="row g-4">
-                        <div class="col-md-3">
-                            <label for="nombre" class="form-label">Nombre de su Mascota <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Pequitas" maxlength="50" required
-                                value="<?= htmlspecialchars($mascota['nombre'] ?? ''); ?>">
-                            <div id="nombreError" class="text-danger small mt-1" style="display:none;">
-                                Solo se permiten letras, números y espacios (no símbolos).
-                            </div>
+        <!-- Primera línea del formulario -->
+        <div class="row g-4">
+            <div class="col-md-3">
+                <label for="nombre" class="form-label">Nombre de su Mascota <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Pequitas" maxlength="50" required
+                    value="<?= htmlspecialchars($mascota['nombre'] ?? ''); ?>">
+                <div id="nombreError" class="text-danger small mt-1" style="display:none;">
+                    Solo se permiten letras, números y espacios (no símbolos).
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="id_especie" class="form-label fw-semibold">Especie<span class="text-danger">*</span></label>
+                <select id="id_especie" name="id_especie" class="form-select" onchange="cargarRazasPorEspecie()" required>
+                    <option value="" <?= empty($mascota['id_especie']) ? 'selected' : '' ?> disabled>Seleccione la especie</option>
+                    <?php if (!empty($listaEspecies)): ?>
+                        <?php foreach ($listaEspecies as $esp): ?>
+                            <option value="<?= $esp['id_especie'] ?>" <?= (isset($mascota['id_especie']) && $mascota['id_especie'] == $esp['id_especie']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($esp['nom_especie']) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <div id="error_id_especie" class="text-danger small mt-1 invalid-feedback" style="display:none;">
+                    La especie es obligatoria antes de continuar.
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label for="id_raza" class="form-label fw-semibold">Razas<span class="text-danger">*</span></label>
+                <select id="id_raza" name="id_raza" class="form-select" data-raza="<?= htmlspecialchars($mascota['id_raza'] ?? '') ?>" disabled onchange="mostrarFotoCatalogo()" required>
+                    <option value="" selected disabled>Seleccione raza...</option>
+                </select>
+                <div id="error_id_raza" class="text-danger small mt-1 invalid-feedback" style="display:none;">
+                    La raza es obligatoria antes de continuar.
+                </div>
+            </div>
+            <div class="col-md-2 text-center">
+                <img id="foto_referencia_raza" src="/RUPE/assets/fotos/Mascota.jpg"
+                    onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg';"
+                    alt="Referencia" class="img-thumbnail shadow-sm" style="height: 65px; width: 65px; object-fit: cover;">
+                <div class="form-text" style="font-size: 0.7rem;">Foto Muestra</div>
+            </div>
+        </div>
+
+        <!-- Segunda línea del formulario -->
+        <div class="row g-4">
+            <div class="col-md-3">
+                <label for="id_sexos" class="form-label fw-semibold">Sexo<span class="text-danger">*</span></label>
+                <select id="id_sexos" name="id_sexos" class="form-select" required>
+                    <option value="" <?= empty($mascota['id_sexos']) ? 'selected' : '' ?> disabled>Seleccione...</option>
+                    <?php if (!empty($listaSexos)): ?>
+                        <?php foreach ($listaSexos as $s): ?>
+                            <option value="<?= $s['id_sexo_masc'] ?>" <?= (isset($mascota['id_sexos']) && $mascota['id_sexos'] == $s['id_sexo_masc']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($s['sexos']) ?></option>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </select>
+                <div id="error_id_sexos" class="text-danger small mt-1" style="display:none;">
+                    Seleccione el sexo de la mascota.
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <label for="edad" class="form-label">Edad en años<span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="edad" name="edad" min="0" max="30" step="1"
+                    placeholder="0 - 30" value="<?= htmlspecialchars($mascota['edad'] ?? ''); ?>" required>
+                <div id="error_edad" class="text-danger small mt-1" style="display:none;">
+                    Seleccione la edad de la mascota.
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="color" class="form-label fw-semibold">Color<span class="text-danger">*</span></label>
+                <?php
+                $colores = [
+                    'negro',
+                    'blanco',
+                    'café / chocolate',
+                    'miel / dorado / beige',
+                    'gris / plata',
+                    'rojizo / canela',
+                    'negro con blanco',
+                    'café con blanco',
+                    'miel con blanco',
+                    'negro con café (fuego)',
+                    'atigrado',
+                    'tricolor',
+                    'manchado / pinto'
+                ];
+                $colorGuardado = $mascota['color'] ?? '';
+                ?>
+                <select id="color" name="color" class="form-select" required>
+                    <option value="" <?= empty($colorGuardado) ? 'selected' : '' ?> disabled>Seleccione color</option>
+                    <?php foreach ($colores as $c): ?>
+                        <option value="<?= $c ?>" <?= ($colorGuardado === $c) ? 'selected' : '' ?>><?= $c ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div id="error_color" class="text-danger small mt-1" style="display:none;">
+                    Seleccione el color de la mascota.
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label for="tamano" class="form-label fw-semibold">Tamaño<span class="text-danger">*</span></label>
+                <?php
+                $tamanos = ['grande', 'mediano', 'pequeño'];
+                $tamanoGuardado = $mascota['tamano'] ?? '';
+                ?>
+                <select id="tamano" name="tamano" class="form-select" required>
+                    <option value="" <?= empty($tamanoGuardado) ? 'selected' : '' ?> disabled>Seleccione...</option>
+                    <?php foreach ($tamanos as $t): ?>
+                        <option value="<?= $t ?>" <?= ($tamanoGuardado === $t) ? 'selected' : '' ?>><?= $t ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <div id="error_tamano" class="text-danger small mt-1" style="display:none;">
+                    Seleccione el tamaño de la mascota.
+                </div>
+            </div>
+        </div>
+
+        <!-- Tercera línea del formulario -->
+        <div class="row g-3 my-1">
+            <div class="col-md-2">
+                <label for="peso_aprox" class="form-label">Peso aprox(kg)<span class="text-danger">*</span></label>
+                <input type="number" step="0.1" min="0.5" max="120" class="form-control" id="peso_aprox" name="peso_aprox"
+                    placeholder="kg" value="<?= htmlspecialchars($mascota['peso_aprox'] ?? ''); ?>" required>
+                <div id="error_peso_aprox" class="text-danger small mt-1" style="display:none;">
+                    Ingrese un peso válido entre 0.5 y 120 kg.
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <label for="sena_particular" class="form-label fw-semibold">Señas particulares de su Mascota<span class="text-danger">*</span></label>
+                <textarea class="form-control" id="sena_particular" name="sena_particular" rows="4" maxlength="250" style="max-height: 150px; resize:vertical;" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'"
+                    placeholder="Describa a su mascota: manchas, cicatrices, collar que usa, etc. Todo detalle que ayude a identificarlo" required><?= htmlspecialchars($mascota['sena_particular'] ?? ''); ?></textarea>
+                <div id="error_sena_particular" class="text-danger small" style="display:none;">
+                    No se permiten caracteres especiales. Máximo 250 caracteres.
+                </div>
+                <div id="contador-senas" class="form-text ms-auto">0 / 250 caracteres</div>
+            </div>
+
+            <!-- Confirmación antes de Guardar Mascota -->
+            <div class="modal fade" id="modalConfirmarMascota" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
+                            <h6 class="modal-title fw-bold mb-0"><?= !empty($mascota['id_mascota']) ? 'Confirmar modificación' : 'Confirmar registro' ?>
+                            </h6>
+                            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                         </div>
-
-                        <div class="col-md-4">
-                            <label for="id_especie" class="form-label fw-semibold">Especie<span class="text-danger">*</span></label>
-                            <select id="id_especie" name="id_especie" class="form-select" onchange="cargarRazasPorEspecie()" required>
-                                <option value="" <?= empty($mascota['id_especie']) ? 'selected' : '' ?> disabled>Seleccione la especie</option>
-                                <?php if (!empty($listaEspecies)): ?>
-                                    <?php foreach ($listaEspecies as $esp): ?>
-                                        <option value="<?= $esp['id_especie'] ?>" <?= (isset($mascota['id_especie']) && $mascota['id_especie'] == $esp['id_especie']) ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($esp['nom_especie']) ?></option>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </select>
-                            <div id="error_id_especie" class="text-danger small mt-1 invalid-feedback" style="display:none;">
-                                La especie es obligatoria antes de continuar.
-                            </div>
+                        <div class="modal-body text-center py-3 px-3">
+                            <p class="fs-6 mb-0 text-dark"><?= !empty($mascota['id_mascota'])
+                                                                ? '¿Deseas guardar los cambios realizados?'
+                                                                : '¿Confirma el registro de su mascota' ?></p>
                         </div>
-
-                        <div class="col-md-3">
-                            <label for="id_raza" class="form-label fw-semibold">Razas<span class="text-danger">*</span></label>
-                            <select id="id_raza" name="id_raza" class="form-select" data-raza="<?= htmlspecialchars($mascota['id_raza'] ?? '') ?>" disabled onchange="mostrarFotoCatalogo()" required>
-                                <option value="" selected disabled>Seleccione raza...</option>
-                            </select>
-                            <div id="error_id_raza" class="text-danger small mt-1 invalid-feedback" style="display:none;">
-                                La raza es obligatoria antes de continuar.
-                            </div>
-                        </div>
-                        <div class="col-md-2 text-center">
-                            <img id="foto_referencia_raza" src="/RUPE/assets/fotos/Mascota.jpg"
-                                onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg';"
-                                alt="Referencia" class="img-thumbnail shadow-sm" style="height: 65px; width: 65px; object-fit: cover;">
-                            <div class="form-text" style="font-size: 0.7rem;">Foto Muestra</div>
-                        </div>
-                    </div>
-
-                    <!-- Segunda línea del formulario -->
-                    <div class="row g-4">
-                        <div class="col-md-3">
-                            <label for="id_sexos" class="form-label fw-semibold">Sexo<span class="text-danger">*</span></label>
-                            <select id="id_sexos" name="id_sexos" class="form-select" required>
-                                <option value="" <?= empty($mascota['id_sexos']) ? 'selected' : '' ?> disabled>Seleccione...</option>
-                                <?php if (!empty($listaSexos)): ?>
-                                    <?php foreach ($listaSexos as $s): ?>
-                                        <option value="<?= $s['id_sexo_masc'] ?>" <?= (isset($mascota['id_sexos']) && $mascota['id_sexos'] == $s['id_sexo_masc']) ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($s['sexos']) ?></option>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </select>
-                            <div id="error_id_sexos" class="text-danger small mt-1" style="display:none;">
-                                Seleccione el sexo de la mascota.
-                            </div>
-                        </div>
-
-                        <div class="col-md-2">
-                            <label for="edad" class="form-label">Edad en años<span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="edad" name="edad" min="0" max="30" step="1"
-                                placeholder="0 - 30" value="<?= htmlspecialchars($mascota['edad'] ?? ''); ?>" required>
-                            <div id="error_edad" class="text-danger small mt-1" style="display:none;">
-                                Seleccione la edad de la mascota.
-                            </div>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label for="color" class="form-label fw-semibold">Color<span class="text-danger">*</span></label>
-                            <?php
-                            $colores = [
-                                'negro',
-                                'blanco',
-                                'café / chocolate',
-                                'miel / dorado / beige',
-                                'gris / plata',
-                                'rojizo / canela',
-                                'negro con blanco',
-                                'café con blanco',
-                                'miel con blanco',
-                                'negro con café (fuego)',
-                                'atigrado',
-                                'tricolor',
-                                'manchado / pinto'
-                            ];
-                            $colorGuardado = $mascota['color'] ?? '';
-                            ?>
-                            <select id="color" name="color" class="form-select" required>
-                                <option value="" <?= empty($colorGuardado) ? 'selected' : '' ?> disabled>Seleccione color</option>
-                                <?php foreach ($colores as $c): ?>
-                                    <option value="<?= $c ?>" <?= ($colorGuardado === $c) ? 'selected' : '' ?>><?= $c ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <div id="error_color" class="text-danger small mt-1" style="display:none;">
-                                Seleccione el color de la mascota.
-                            </div>
-                        </div>
-
-                        <div class="col-md-3">
-                            <label for="tamano" class="form-label fw-semibold">Tamaño<span class="text-danger">*</span></label>
-                            <?php
-                            $tamanos = ['grande', 'mediano', 'pequeño'];
-                            $tamanoGuardado = $mascota['tamano'] ?? '';
-                            ?>
-                            <select id="tamano" name="tamano" class="form-select" required>
-                                <option value="" <?= empty($tamanoGuardado) ? 'selected' : '' ?> disabled>Seleccione...</option>
-                                <?php foreach ($tamanos as $t): ?>
-                                    <option value="<?= $t ?>" <?= ($tamanoGuardado === $t) ? 'selected' : '' ?>><?= $t ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <div id="error_tamano" class="text-danger small mt-1" style="display:none;">
-                                Seleccione el tamaño de la mascota.
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tercera línea del formulario -->
-                    <div class="row g-3 my-1">
-                        <div class="col-md-2">
-                            <label for="peso_aprox" class="form-label">Peso aprox(kg)<span class="text-danger">*</span></label>
-                            <input type="number" step="0.1" min="0.5" max="120" class="form-control" id="peso_aprox" name="peso_aprox"
-                                placeholder="kg" value="<?= htmlspecialchars($mascota['peso_aprox'] ?? ''); ?>" required>
-                            <div id="error_peso_aprox" class="text-danger small mt-1" style="display:none;">
-                                Ingrese un peso válido entre 0.5 y 120 kg.
-                            </div>
-                        </div>
-
-                        <div class="col-md-10">
-                            <label for="sena_particular" class="form-label fw-semibold">Señas particulares de su Mascota<span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="sena_particular" name="sena_particular" rows="4" maxlength="250" style="max-height: 150px; resize:vertical;" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'"
-                                placeholder="Describa a su mascota: manchas, cicatrices, collar que usa, etc. Todo detalle que ayude a identificarlo" required><?= htmlspecialchars($mascota['sena_particular'] ?? ''); ?></textarea>
-                            <div id="error_sena_particular" class="text-danger small" style="display:none;">
-                                No se permiten caracteres especiales. Máximo 250 caracteres.
-                            </div>
-                            <div id="contador-senas" class="form-text ms-auto">0 / 250 caracteres</div>
-                        </div>
-
-                        <!-- Confirmación antes de Guardar Mascota -->
-                        <div class="modal fade" id="modalConfirmarMascota" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered modal-sm">
-                                <div class="modal-content border-0 shadow">
-                                    <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
-                                        <h6 class="modal-title fw-bold mb-0"><?= !empty($mascota['id_mascota']) ? 'Confirmar modificación' : 'Confirmar registro' ?>
-                                        </h6>
-                                        <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                                    </div>
-                                    <div class="modal-body text-center py-3 px-3">
-                                        <p class="fs-6 mb-0 text-dark"><?= !empty($mascota['id_mascota'])
-                                                                            ? '¿Deseas guardar los cambios realizados?'
-                                                                            : '¿Confirma el registro de su mascota' ?></p>
-                                    </div>
-                                    <div class="modal-footer justify-content-center border-0 pb-3 gap-2">
-                                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                                        <button type="button" id="btnConfirmarEnvioMascota" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
-                                            Sí, guardar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Alerta superior para campos faltantes -->
-                        <div id="alertaCamposFaltantes" class="alert alert-danger d-none mt-3" role="alert">
-                            <strong>Faltan datos:</strong> Complete los campos marcados con <span class="text-danger fw-bold">*</span> antes de guardar.
-                        </div>
-
-
-                        <div class="row g-2 my-1">
-                            <div class="col-md-6">
-                                <button id="btnGuardar" class="w-100 btn btn-lg fw-bold shadow-sm" style="background-color: #75b0d7;" type="submit">Guardar</button>
-                            </div>
-                            <div class="col-md-6">
-                                <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-lg w-100 py-2 fw-bold shadow-sm" style="background-color: #75b0d7;">Ver Registros</a>
-                            </div>
+                        <div class="modal-footer justify-content-center border-0 pb-3 gap-2">
+                            <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" id="btnConfirmarEnvioMascota" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
+                                Sí, guardar
+                            </button>
                         </div>
                     </div>
-            </form>
+                </div>
+            </div>
+
+            <!-- Alerta superior para campos faltantes -->
+            <div id="alertaCamposFaltantes" class="alert alert-danger d-none mt-3" role="alert">
+                <strong>Faltan datos:</strong> Complete los campos marcados con <span class="text-danger fw-bold">*</span> antes de guardar.
+            </div>
+
+
+            <div class="row g-2 my-1">
+                <div class="col-md-6">
+                    <button id="btnGuardar" class="w-100 btn btn-lg fw-bold shadow-sm" style="background-color: #75b0d7;" type="submit">Guardar</button>
+                </div>
+                <div class="col-md-6">
+                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-lg w-100 py-2 fw-bold shadow-sm" style="background-color: #75b0d7;">Ver Registros</a>
+                </div>
+            </div>
+        </div>
+        </form>
         </main>
     </div>
-    
-    <script src="/RUPE/assets/js/form-validation.js"></script>
+
+    <!--<script src="/RUPE/assets/js/form-validation.js"></script>-->
 
 </body>
 
@@ -720,8 +730,8 @@
             actualizarContadorSenas();
             if (validarSenas(true)) {
                 this.value = this.value
-                .toLocaleLowerCase('es-MX')
-                .replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g, (m, inicio, letra) => inicio + letra.toLocaleUpperCase('es-MX'));
+                    .toLocaleLowerCase('es-MX')
+                    .replace(/(^\s*|[.!?]\s+)([a-záéíóúñü])/g, (m, inicio, letra) => inicio + letra.toLocaleUpperCase('es-MX'));
             }
         });
     }
@@ -738,6 +748,11 @@
             this.onerror = null;
             this.src = rutaDefecto;
         };
+
+        let fotoCatalogo = (opcion && opcion.dataset.foto) ? opcion.dataset.foto : rutaDefecto;
+        if (window.localtion.pathname.indexOf('/RUPE/') === -1) {
+            fotoCatalogo = fotoCatalogo.replace('/RUPE/', '/');
+        }
         imgRef.src = (opcion && opcion.dataset.foto) ? opcion.dataset.foto : rutaDefecto;
     }
 
@@ -757,9 +772,9 @@
     });
 
     //Asegurar que id_raza se guarde
-    document.querySelector('form').addEventListener('submit', function() {
-        document.getElementById('id_raza').disabled = false;
-    });
+    //document.querySelector('form').addEventListener('submit', function() {
+     //   document.getElementById('id_raza').disabled = false;
+    //});
 
     // --Validar y confirmar el guardar la foto
     const formMascota = document.querySelector('form.needs-validation') || document.querySelector('form');
@@ -769,6 +784,9 @@
         formMascota.addEventListener('submit', function(e) {
             if (envioConfirmado) return;
             e.preventDefault();
+            e.stopPropagation();
+
+            this.classList.remove('was-validated');
 
             const selectEspecie = document.getElementById('id_especie');
             const selectRaza = document.getElementById('id_raza');
@@ -821,7 +839,8 @@
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             } else {
                 envioConfirmado = true;
-                this.submit();
+                HTMLFormElement.prototype.submit.call(formMascota);
+                //this.submit();
             }
         });
 
@@ -831,7 +850,8 @@
                 const selectRaza = document.getElementById('id_raza');
                 if (selectRaza) selectRaza.disabled = false;
                 envioConfirmado = true;
-                formMascota.submit();
+                HTMLFormElement.prototype.submit.call(formMascota);
+                //formMascota.submit();
             });
         }
     }

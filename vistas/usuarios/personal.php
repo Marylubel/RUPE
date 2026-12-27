@@ -23,7 +23,14 @@
 <body class="bg-light">
   <div class="container">
     <main>
-      <form id="formaPerfil" action="/RUPE/controladores/usuarios/personalusu.php" method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+      <?php if (!empty($_SESSION['error_perfil'])): ?>
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert"><? htmlspecialchars($_SESSION['error_perfil']);
+                                                                                      unset($_SESSION['error_perfil']); ?>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+      <?php endif; ?>
+
+      <form id="formaPerfil" action="/RUPE/index.php?c=personalusu&a=editar" method="POST" enctype="multipart/form-data" class="" novalidate>
         <section class="py-5">
           <div class="col-md-8 mx-auto bg-white p-5 rounded border shadow-sm">
 
@@ -31,8 +38,17 @@
             <div class="row align-items-center justify-content-center g-3">
               <div class="col-auto text-center">
                 <div class="mb-2 position-relative d-inline-block">
+                  <?php
+                  $prefijoWeb = (strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+                  $fotoBD = !empty($perfil['foto']) ? $perfil['foto']
+                    : ($_SESSION['usuario_foto'] ?? '/RUPE/assets/fotos/avatar-de-perfil.png');
+                  if ($prefijoWeb !== '' && strpos($fotoBD, '/RUPE/') !== 0) {
+                    $fotoBD = $prefijoWeb . '/' . ltrim($fotoBD, '/');
+                  } elseif ($prefijoWeb === '' && strpos($fotoBD, '/RUPE/') === 0) {
+                    $fotoBD = str_replace('/RUPE/', '/', $fotoBD);
+                  } ?>
                   <img id="img-visualizacion" class="d-block mx-auto rounded-circle border shadow-sm"
-                    src="<?= htmlspecialchars(!empty($perfil['foto']) ? $perfil['foto'] : ($_SESSION['usuario_foto'] ?? '/RUPE/assets/fotos/avatar-de-perfil.png')); ?>"
+                    src="<?= htmlspecialchars($fotoBD); ?>"
                     alt="Foto de perfil"
                     width="120" height="120" style="object-fit: cover;">
                 </div>
@@ -45,12 +61,21 @@
                 <!-- Botón para seleccionar foto -->
                 <div>
                   <label for="foto" class="form-label fw-bold mb-1 small">Seleccione su Foto de Perfil</label>
-                  <input class="form-control form-control-sm" type="file" id="foto" name="foto"
-                    accept=".jpg,.jpeg,.png,image/jpeg,image/png" onchange="visualizarFoto(this)">
-                  <div id="error-foto" class="text-danger small mt-1" style="display:none;">
-                    Se permiten formatos: JPG, PNG. Máximo 2MB.
+                  <?php
+                  $mensajeErrorFoto = $_SESSION['error_foto'] ?? '';
+                  unset($_SESSION['error_foto']);
+                  $fotoGuardada = !empty($perfil['foto']);
+                  ?>
+                  <input class="form-control form-control-sm <?= !empty($mensajeErrorFoto) ? 'is-invalid' : '' ?>"
+                    type="file" id="foto" name="foto"
+                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    onchange="visualizarFoto(this)">
+                  <div id="error-foto" class="text-danger small mt-1" style="display: <?= !empty($mensajeErrorFoto) ? 'block' : 'none' ?>;">
+                    <?= htmlspecialchars($mensajeErrorFoto) ?>
                   </div>
-                  <div class="form-text" style="font-size: 0.75rem;">Se permiten formatos: JPG, PNG. Máximo 2MB.</div>
+                  <div class="form-text" style="font-size: 0.75rem;">
+                    <?= $fotoGuardada ? 'Seleccione solo si desea reemplazar la foto actual.<br>' : '' ?>Se permiten formatos: JPG, PNG. Máximo 2MB.
+                  </div>
                 </div>
               </div>
             </div>
@@ -293,8 +318,8 @@
       </div>
     </main>
   </div>
-  <script src="../assets/js/bootstrap.bundle.min.js"></script>
-  <script src="../assets/js/form-validation.js"></script>
+  <script src="/RUPE/assets/js/bootstrap.bundle.min.js"></script>
+  <!--<script src="/RUPE/assets/js/form-validation.js"></script>-->
 
 </body>
 
@@ -319,7 +344,7 @@
 
     //Validar el tipo de archivo
     if (!permitidos.includes(archivo.type) || !extesionvalida) {
-      input.classList.add('is-invalid');      
+      input.classList.add('is-invalid');
       if (errorfoto) {
         errorfoto.textContent = 'Formato no válido, solo imagenes JPG o PNG';
         errorfoto.style.display = 'block';
@@ -329,7 +354,7 @@
     }
     //validar el tamaño del archivo
     if (archivo.size > maxbytes) {
-      input.classList.add('is-invalid');      
+      input.classList.add('is-invalid');
       if (errorfoto) {
         errorfoto.textContent = 'Imagen excede el tamaño permitido de 2MB';
         errorfoto.style.display = 'block';
@@ -351,7 +376,7 @@
     const input = document.getElementById(idInput);
     if (!input) return;
 
-    const errorDiv = document.getElementById(idError);
+    let errorDiv = document.getElementById(idError); //se cambio const por let para evitar errores en el host
     if (!errorDiv) {
       errorDiv = document.createElement('div');
       errorDiv.id = idError;
@@ -359,12 +384,12 @@
       errorDiv.style.display = 'none';
       input.insertAdjacentElement('afterend', errorDiv);
     }
-    //if (!input || !errorDiv) return;
+
 
     // Permite letras (con acentos y ñ/ü) y espacios
     const regexValidos = /[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
     const regexRepetidas = /([a-zA-ZáéíóúÁÉÍÓÚñÑüÜ])\1{2,}/i; //identificar 3 letras o más iguales
-    const regexLargas = /[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{20,}/; //para identificar escritura sin espacios
+    const regexLargas = /[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{19,}/; //para identificar escritura sin espacios
 
     const textoSentido = (texto) => {
       const palabras = texto.trim().split(/\s+/).filter(Boolean);
@@ -386,15 +411,9 @@
       const valTrim = val.trim();
 
       if (valTrim === '') {
-        if (esBlur) {
-          input.value = '';
-          input.classList.add('is-invalid');
-          errorDiv.textContent = 'Este campo es obligatorio';
-          errorDiv.style.display = 'block';
-        } else {
-          input.classList.remove('is-invalid');
-          errorDiv.style.display = 'none';
-        }
+        if (esBlur) input.value = '';
+        input.classList.remove('is-invalid');
+        errorDiv.style.display = 'none';
         return false;
       }
       //Al ingresar caracter invalido, marca de rojo el campo y muestra aviso
@@ -414,8 +433,10 @@
       //Bloquea palabras muy largas sin espacios
       if (regexLargas.test(valTrim)) {
         input.classList.add('is-invalid');
-        errorDiv.textContent = 'Separe los nombres o apellidos con espacios';
-        errorDiv.style.display = 'block';
+        if (errorDiv) {
+          errorDiv.textContent = 'Cada palabra debe tener un máximo de letras';
+          errorDiv.style.display = 'block';
+        }
         return false;
       }
       if (esBlur && !textoSentido(valTrim)) {
@@ -442,9 +463,9 @@
   }
 
   // Activar en los tres campos
-  configurarValidacionSoloLetras('nombre', 'error-nombre');
-  configurarValidacionSoloLetras('appaterno', 'error-appaterno');
-  configurarValidacionSoloLetras('apmaterno', 'error-apmaterno');
+  configurarValidacionSoloLetras('nombre', 'error-nombre', 15);
+  configurarValidacionSoloLetras('appaterno', 'error-appaterno', 15);
+  configurarValidacionSoloLetras('apmaterno', 'error-apmaterno', 15);
 
   //validar el campo de la edad
   const inputEdad = document.getElementById('edad');
@@ -460,16 +481,16 @@
 
     //Valida mientras se escribe 99 o empieza con 0
     inputEdad.addEventListener('input', function() {
-      this.value = this.value.replace(/[^0-9]/g, '');
+      this.value = this.value.replace(/[^0-9]/g, '').replace(/^0+/, ''); //La edad comienza con 1 al ser 18 la edad mínima
 
       if (this.value === '') {
         this.classList.remove('is-invalid');
         errorEdad.style.display = 'none';
         return;
       }
-
+      //validar la edad máxima
       const valor = parseInt(this.value, 10);
-      if (valor > 99 || valor === 18) {
+      if (valor > 99) {
         this.classList.add('is-invalid');
         errorEdad.textContent = 'La edad máxima permitida es 99 años.';
         errorEdad.style.display = 'block';
@@ -479,14 +500,13 @@
       }
     });
 
-    //validar el mínimo de 18 años
+    //validar el rango de edad permitido
     inputEdad.addEventListener('blur', function() {
       if (this.value === '') {
         this.classList.remove('is-invalid');
         errorEdad.style.display = 'none';
         return;
       }
-
       const valor = parseInt(this.value, 10);
       if (valor < 18 || valor > 99) {
         this.classList.add('is-invalid');
@@ -572,22 +592,26 @@
 
   if (inputCurp && errorCurp) {
     const validarCurp = (esBlur = false) => {
-      const pos = inputCurp.selectionStart;
-      inputCurp.value = inputCurp.value.toUpperCase();
-      inputCurp.setSelectionRange(pos, pos);
+      if (!esBlur) {
+        const pos = inputCurp.selectionStart;
+        inputCurp.value = inputCurp.value.toUpperCase();
+        if (pos !== null) inputCurp.setSelectionRange(pos, pos);
+      } else {
+        inputCurp.value = inputCurp.value.trim().toUpperCase();
+      }
 
       const val = inputCurp.value;
 
-      if (val === '') {
-        if (esBlur) {
-          inputCurp.classList.add('is-invalid');
-          errorCurp.textContent = 'La CURP es obligatoria';
-          errorCurp.style.display = 'block';
-        } else {
-          inputCurp.classList.remove('is-invalid');
-          errorCurp.style.display = 'none';
-        }
-        return false;
+      if (val.trim() === '') {
+        if (esBlur) inputCurp.value = '';
+        //inputCurp.classList.add('is-invalid');
+        //errorCurp.textContent = 'La CURP es obligatoria';
+        //errorCurp.style.display = 'block';
+        //} else {
+        inputCurp.classList.remove('is-invalid');
+        errorCurp.style.display = 'none';
+        //}
+        return true;
       }
       //si se escriben espacios, Ñ o simbolos mantiene el error
       if (/[^A-Z0-9]/.test(val)) {
@@ -797,7 +821,7 @@
 
     selectAlcaldia.innerHTML = '<option value="" selected disabled>Cargando...</option>';
     selectAlcaldia.disabled = true;
-    selectColonia.innerHTML = '<option value="" selected disable>Ingresa CP o elige Alcaldía...</option>';
+    selectColonia.innerHTML = '<option value="" selected disabled>Ingresa CP o elige Alcaldía...</option>';
     selectColonia.disabled = true;
 
     if (!estadoId) return;
@@ -1024,27 +1048,27 @@
   });
 
   //Confirmar que los select se envien por POST al guardar
-  document.querySelector('form.needs-validation').addEventListener('submit', function(e) {
-    document.getElementById('colonia_nombre').disabled = false;
-    document.getElementById('alcaldia').disabled = false;
-    document.getElementById('estado').disabled = false;
-    if (col) col.disabled = false;
-    if (alc) alc.disabled = false;
-    if (edo) edo.disabled = false;
+  //document.querySelector('form.needs-validation').addEventListener('submit', function(e) {
+   // const colE1 = document.getElementById('colonia_nombre');
+   // const alcE1 = document.getElementById('alcaldia');
+   // const edoE1 = document.getElementById('estado');
+   // if (colE1) colE1.disabled = false;
+   // if (alcE1) alcE1.disabled = false;
+   // if (edoE1) edoE1.disabled = false;
 
-    const inputCP = document.getElementById('codigo_postal');
-    const errorCP = document.getElementById('codigoError');
-    if (inputCP && inputCP.value.trim() !== '' && !/^[0-9]{5}$/.test(inputCP.value.trim())) {
-      inputCP.classList.add('is-invalid');
-      if (errorCP) {
-        errorCP.textContent = 'El código postal debe tener 5 dígitos';
-        errorCP.style.display = 'block';
-      }
-      e.preventDefault();
-      inputCP.focus();
-      return;
-    }
-  });
+   // const inputCP = document.getElementById('codigo_postal');
+   // const errorCP = document.getElementById('codigoError');
+   // if (inputCP && inputCP.value.trim() !== '' && !/^[0-9]{5}$/.test(inputCP.value.trim())) {
+    //  inputCP.classList.add('is-invalid');
+    //  if (errorCP) {
+    //    errorCP.textContent = 'El código postal debe tener 5 dígitos';
+    //    errorCP.style.display = 'block';
+   //   }
+   //   e.preventDefault();
+   //   inputCP.focus();
+   //   return;
+    //}
+  //});
   //validar que los campos fueron llenados y pasar automaticamente al siguiente
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formPerfil') || document.querySelector('form');
@@ -1109,19 +1133,56 @@
     //Si el navegador intenta cargar la vista desde caché al usar las flechas, forzar recarga limpia
     window.addEventListener("pageshow", function(event) {
       const nav = performance.getEntriesByType("navigation");
-      if (event.persisted || (nav.length > 0 && nav[0].type === "bac_forward")) {
+      if (event.persisted || (nav.length > 0 && nav[0].type === "back_forward")) {
         window.location.replace(urlActual);
       }
     });
   })();
-    // --- VALIDACIÓN FINAL Y MODAL DE CONFIRMACIÓN AL GUARDAR DATOS PERSONALES ---
-  const formPersonal = document.querySelector('form.needs-validation') || document.querySelector('form');
+  // --- VALIDACIÓN FINAL Y MODAL DE CONFIRMACIÓN AL GUARDAR DATOS PERSONALES ---
+  //const formPersonal = document.querySelector('form.needs-validation') || document.querySelector('form');
+  const formPersonal = document.getElementById('formaPerfil') || document.querySelector('form');
   let envioPersonalConfirmado = false;
 
   if (formPersonal) {
     formPersonal.addEventListener('submit', function(e) {
       if (envioPersonalConfirmado) return;
       e.preventDefault();
+      e.stopPropagation();
+      //Evitar que bootstrap muestre las palomitas verdes en campos con errores
+      this.classList.remove('was-validated');
+
+      //Se validan todos los campos aun cuando estos no fueron tocados para su llenado
+      this.querySelectorAll('input, select, textarea').forEach(campo => {
+        if (!campo.disabled && !campo.readOnly) {
+          campo.dispatchEvent(new Event('blur'));
+        }
+      });
+      // Verifica directamente Código Postal y CURP
+      const inputCP = document.getElementById('codigo_postal');
+      const errorCP = document.getElementById('codigoError');
+      if (inputCP && inputCP.value.trim() !== '' && !/^[0-9]{5}$/.test(inputCP.value.trim())) {
+        inputCP.classList.add('is-invalid');
+        if (errorCP) {
+          errorCP.textContent = 'El código postal debe tener 5 dígitos';
+          errorCP.style.display = 'block';
+        }
+      }
+
+      const inputCurpSubmit = document.getElementById('curp');
+      const errorCurpSubmit = document.getElementById('error-curp');
+      if (inputCurpSubmit && inputCurpSubmit.value.trim() !== '') {
+        const curpVal = inputCurpSubmit.value.trim().toUpperCase();
+        inputCurpSubmit.value = curpVal;
+        if (!regexCurpOficial.test(curpVal) || regexRepetidos.test(curpVal) || !fechaCalendario(curpVal)) {
+          inputCurpSubmit.classList.add('is-invalid');
+          if (errorCurpSubmit) {
+            errorCurpSubmit.textContent = curpVal.length < 18 ?
+              'CURP incompleta, debe contener 18 caracteres' :
+              'CURP inválida, verifique los datos';
+            errorCurpSubmit.style.display = 'block';
+          }
+        }
+      }
 
       // Revisa si existe algún campo marcado en rojo (is-invalid) o vacío siendo obligatorio ([required])
       let formularioValido = true;
@@ -1135,29 +1196,63 @@
           if (!primerCampoInvalido) primerCampoInvalido = campo;
         }
       });
-
+      //Si hay errores, muestra un mensaje claro arriba del boton y lleva al usuario al campo erroneo
+      let alertaError = document.getElementById('alerta-validacion-personal');
       if (!formularioValido) {
-        if (primerCampoInvalido) primerCampoInvalido.focus();
+        if (!alertaError) {
+          alertaError = document.createElement('div');
+          alertaError.id = 'alerta-validacion-personal';
+          alertaError.className = 'alert alert-danger py-2 px-3 mt-3 text-center fw-semibold small';
+          alertaError.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Por favor, corrija los campos marcados en rojo antes de guardar.';
+          const btnGuardar = document.getElementById('btnGuardar');
+          if (btnGuardar && btnGuardar.parentElement && btnGuardar.parentElement.parentElement) {
+            btnGuardar.parentElement.parentElement.insertAdjacentElement('beforebegin', alertaError);
+          }
+        }
+        alertaError.style.display = 'block';
+
+        if (primerCampoInvalido) {
+          primerCampoInvalido.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+          });
+          primerCampoInvalido.focus();
+        }
         return;
       }
+      //oculta la alerta si todo esta correcto
+      if (alertaError) alertaError.style.display = 'none';
 
       // Abre el modal compacto de confirmación
       const modalEl = document.getElementById('modalConfirmarPersonal');
       if (modalEl && typeof bootstrap !== 'undefined') {
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
       } else {
-        envioPersonalConfirmado = true;
-        HTMLFormElement.prototype.submit.call(formPersonal);
+        habilitarSelectsYEnviar();
+        //envioPersonalConfirmado = true;
+        //HTMLFormElement.prototype.submit.call(formPersonal);
       }
     });
+
+    function habilitarSelectsYEnviar() {
+      const colEl = document.getElementById('colonia_nombre');
+      const alcEl = document.getElementById('alcaldia');
+      const edoEl = document.getElementById('estado');
+      if (colEl) colEl.disabled = false;
+      if (alcEl) alcEl.disabled = false;
+      if (edoEl) edoEl.disabled = false;
+
+      envioPersonalConfirmado = true;
+      HTMLFormElement.prototype.submit.call(formPersonal);
+    }
 
     const btnConfirmarPersonal = document.getElementById('btnConfirmarEnvioPersonal');
     if (btnConfirmarPersonal) {
       btnConfirmarPersonal.addEventListener('click', function() {
-        envioPersonalConfirmado = true;
-        HTMLFormElement.prototype.submit.call(formPersonal);
+        habilitarSelectsYEnviar();
+        //envioPersonalConfirmado = true;
+        //HTMLFormElement.prototype.submit.call(formPersonal);
       });
     }
   }
-
 </script>
