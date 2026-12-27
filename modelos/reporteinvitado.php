@@ -11,23 +11,25 @@ class Reporteinvitado
         $this->pdo = BasedeDatos::conectar();
     }
 
-    // 1. Obtener catálogos de especies y sexos de mascota
+    // 1. Obtener catálogos de especies, razas y sexos de mascota
     public function obtenerEspecies()
     {
         try {
-            $stmt = $this->pdo->query("SELECT id_especie, nom_especie FROM especies ORDER BY nom_especie ASC");
+            $sql = "SELECT id_especie, nom_especie FROM especies ORDER BY nom_especie ASC";
+            //$stmt = $this->pdo->query("SELECT id_especie, nom_especie FROM especies ORDER BY nom_especie ASC");
+            $stmt = $this->pdo->query($sql);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             return [];
         }
     }
 
-    public function obtenerRazasPorEspecie($id_especie)
+   public function obtenerRazasPorEspecie($id_especie)
     {
         try {
-            $sql = "SELECT c.id_catalogo, r.nom_raza 
-                    FROM catalogos c
-                    INNER JOIN razas r ON c.id_razas = r.id_raza
+            $sql = "SELECT r.id_raza, r.nom_raza, c.id_catalogo, c.foto
+                    FROM razas r
+                    LEFT JOIN catalogos c ON r.id_raza = c.id_razas
                     WHERE r.id_especie = :id_especie
                     ORDER BY r.nom_raza ASC";
             $stmt = $this->pdo->prepare($sql);
@@ -38,17 +40,19 @@ class Reporteinvitado
         }
     }
 
-    public function obtenerSexosMascota()
+    public function obtenerSexos()
     {
         try {
-            $stmt = $this->pdo->query("SELECT id_sexo_masc, sexos FROM sexos_mascota ORDER BY id_sexo_masc ASC");
+            $sql = ("SELECT id_sexo_masc, sexos FROM sexos_mascota ORDER BY id_sexo_masc ASC");
+            $stmt = $this->pdo->query($sql);
+            //$stmt = $this->pdo->query("SELECT id_sexo_masc, sexos FROM sexos_mascota ORDER BY id_sexo_masc ASC");
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             return [];
         }
     }
 
-    // 2. Registrar Mascota sin cuenta (id_usuario = NULL) + Reporte de Extravío en transacción
+    // 2. Registrar Mascota sin cuenta + Reporte de Extravío en transacción
     public function registrarReporteCompletoInvitado($datosMascota, $datosReporte)
     {
         try {
@@ -67,10 +71,10 @@ class Reporteinvitado
                 ':nombre'          => $datosMascota['nombre'],
                 ':id_catalogos'    => !empty($datosMascota['id_catalogos']) ? $datosMascota['id_catalogos'] : null,
                 ':id_sexos'        => !empty($datosMascota['id_sexos']) ? $datosMascota['id_sexos'] : null,
-                ':edad'            => $datosMascota['edad'] !== '' ? $datosMascota['edad'] : null,
+                ':edad'            => ($datosMascota['edad'] !== '' && $datosMascota['edad'] !== null) ? $datosMascota['edad'] : null,
                 ':color'           => $datosMascota['color'],
                 ':tamano'          => $datosMascota['tamano'],
-                ':peso_aprox'      => $datosMascota['peso_aprox'] !== '' ? $datosMascota['peso_aprox'] : null,
+                ':peso_aprox'      => !empty($datosMascota['peso_aprox']) ? $datosMascota['peso_aprox'] : null,
                 ':sena_particular' => $datosMascota['sena_particular'],
                 ':foto'            => $datosMascota['foto']
             ]);
@@ -112,7 +116,8 @@ class Reporteinvitado
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            die("Error al registrar reporte de invitado: " . $e->getMessage());
+            error_log("Error al registrar reporte de invitado: " . $e->getMessage());
+            return false;
         }
     }
 
@@ -122,7 +127,10 @@ class Reporteinvitado
         try {
             $sql = "UPDATE reportes SET codigo_qr = :codigo_qr WHERE id_reporte = :id_reporte";
             $stmt = $this->pdo->prepare($sql);
-            return $stmt->execute([':codigo_qr' => $ruta_qr, ':id_reporte' => $id_reporte]);
+            return $stmt->execute([
+                ':codigo_qr'  => $ruta_qr,
+                ':id_reporte' => $id_reporte
+            ]);
         } catch (PDOException $e) {
             return false;
         }

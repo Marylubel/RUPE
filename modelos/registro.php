@@ -25,21 +25,20 @@ class Registro
 
             if ($usuarioExiste) {
                 //Esta activo no permite el registro del correo
-                if ((int)$usuarioExiste['estatus'] === 1) {
-                    echo "<script>alert('Este correo electronico ya se encuentra registrado');
-                    window.history.back();</script>";
-                    return false;
+                if ((int)$usuarioExiste['estatus'] === 1) {                    
+                    return 'duplicado';
                 }
                 //Si elimino la cuenta y va a reactivar
                 $sqlReactivar = "UPDATE usuarios SET contrasena = :contrasena, id_roles = :id_roles,
                 creado = :creado, estatus = 1 WHERE id_usuario = :id";
                 $stmtReactivar = $this->pdo->prepare($sqlReactivar);
-                return $stmtReactivar->execute([
+                $ok = $stmtReactivar->execute([
                     ':contrasena' => $contrasenaencriptada,
                     ':id_roles' => $id_rol,
                     ':creado' => $fechaActual,
                     ':id' => $usuarioExiste['id_usuario']
                 ]);
+                return $ok ? 'ok' : 'error';
             }
 
             //Insertar datos tabla usuarios
@@ -47,19 +46,32 @@ class Registro
             VALUES (:correo, :contrasena, :id_roles, :creado, 1)";
             $stmtUsuario = $this->pdo->prepare($sqlUsuario);
             
-            return $stmtUsuario->execute([
+            $ok = $stmtUsuario->execute([
                 ':correo'     => $correo,
                 ':contrasena' => $contrasenaencriptada,
                 ':id_roles'      => $id_rol,
                 ':creado'     => $fechaActual
             ]);
+            return $ok ? 'ok' : 'error';
             
         } catch (PDOException $e) {
             //Registro de errores en un archivo de log
             error_log("Error al registrar el usuario: " . $e->getMessage());
-
-            echo "Error al registrar el usuario: " . $e->getMessage();
+            return 'error';            
+        }
+    }
+    public function correoRegistrado($correo)
+    {
+        try {
+            $sql = "SELECT id_usuario FROM usuarios 
+            WHERE correo_electronico = :correo
+            AND estatus = 1 LIMIT 1";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([':correo' => $correo]);
+            return (bool)$stmt->fetchColumn();
+        } catch (PDOException $e) {
             return false;
         }
+        
     }
 }
