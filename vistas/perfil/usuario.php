@@ -46,15 +46,23 @@
                             </div>
                             <!-- Información -->
                             <div class="col-sm-8">
-                                <h3>Registrar sus Datos personales</h3>                                
-                                <p class="fw-bold" style="color: #24668f;"><?= htmlspecialchars(
-                                                            $_SESSION['usuario_nombre']
-                                                                ?? 'Usuario'
-                                                        ); ?></p>
+                                <h3>Registrar sus Datos personales</h3>
+                                <?php
+                                $nombreCompleto = trim(
+                                    ($perfil->nombre_usuario ?? '') . ' ' .  ($perfil->ap_paterno ?? '') . ' ' .
+                                        ($perfil->ap_materno ?? '')
+                                );
+                                ?>
+                                <p class="fw-bold" style="color: #24668f;">
+                                    <?= htmlspecialchars(
+                                        $nombreCompleto !== '' ? $nombreCompleto :
+                                            $_SESSION['usuario_nombre']
+                                            ?? 'Usuario'
+                                    ); ?></p>
                                 <div class="d-grid gap-2 d-md-block">
                                     <a href="/RUPE/controladores/usuarios/personalusu.php?accion=editar" class="btn btn-outline-secondary btn-sm mb-1">Ver/Editar datos personales</a>
-                                    <a href="#" data-url="/RUPE/controladores/usuarios/personalusu.php?accion=eliminar" id="btn-eliminar-perfil" 
-                                    class="btn btn-outline-danger btn-sm mb-1">Borrar datos personales</a>
+                                    <a href="#" data-url="/RUPE/controladores/usuarios/personalusu.php?accion=eliminar" id="btn-eliminar-perfil"
+                                        class="btn btn-outline-danger btn-sm mb-1">Borrar datos personales</a>
                                 </div>
                             </div>
                         </div>
@@ -108,7 +116,7 @@
                                 <div style="color: #24668f;">
                                     <a>En este módulo levanten reporte de extravío de su mascota y den seguimiento</a>
                                 </div>
-                                 <p class="text-muted"></p>
+                                <p class="text-muted"></p>
                                 <div class="d-grid gap-2 d-md-block">
                                     <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=guardar" class="btn btn-outline-secondary btn-sm mb-1">Levantar Reporte Extravío</a>
                                     <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=listar" class="btn btn-outline-secondary btn-sm mb-1">Seguimiento Reporte Extravío</a>
@@ -138,8 +146,9 @@
                                     </a>
 
                                     <a href="/RUPE/controladores/usuarios/cuentasusu.php?accion=eliminar"
-                                        class="btn btn-outline-danger btn-sm mb-1"
-                                        onclick="return confirm('¿Estás seguro de que deseas eliminar tu cuenta? Esta acción desactivará tu acceso al sistema.');">
+                                        class="btn btn-outline-danger btn-sm fw-bold"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEliminarCuenta">                                        
                                         Eliminar cuenta
                                     </a>
                                 </div>
@@ -184,7 +193,7 @@
             urlEliminarPerfil = enlace.getAttribute('data-url') || enlace.getAttribute('href');
 
             const btnConfirmar = document.getElementById('btnConfirmarEliminarPerfil');
-            const modalEl      = document.getElementById('modalEliminarPerfil');
+            const modalEl = document.getElementById('modalEliminarPerfil');
 
             if (btnConfirmar && urlEliminarPerfil && urlEliminarPerfil !== '#') {
                 btnConfirmar.href = urlEliminarPerfil;
