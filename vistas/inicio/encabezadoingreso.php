@@ -73,9 +73,14 @@
         <ul class="nav nav-pills">
           <li class="nav-item"><a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
           <li class="nav-item"><a href="/RUPE/controladores/usuarios/reportesusu.php?accion=listar" class="nav-link text-white" style="font-size: 1.5rem;">Reportes</a></li>
-          <li class="nav-item"><a href="/RUPE/index.php?c=localizacion&a=muro" class="nav-link text-white" style="font-size: 1.5rem;">Localizadas</a></li>
-          <li class="nav-item"><a href="/RUPE/index.php?c=cerrarsesion&a=Inicio" class="nav-link text-white"
-              onclick="return confirm('¿Seguro de cerrar sesión?');" style="font-size: 1.5rem;">Cerrar Sesión</a></li>
+          <li class="nav-item"><a href="/RUPE/controladores/usuarios/localizadosusu.php" class="nav-link text-white" style="font-size: 1.5rem;">Localizadas</a></li>
+          <li class="nav-item">
+    <a href="/RUPE/index.php?c=cerrarsesion&a=Inicio"
+       class="nav-link text-white"
+       data-bs-toggle="modal"
+       data-bs-target="#modalCerrarSesion"
+       style="font-size: 1.5rem;">Cerrar Sesión</a>
+</li>
         </ul>
         </ul>
       </header>
