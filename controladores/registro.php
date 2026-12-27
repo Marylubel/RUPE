@@ -1,5 +1,9 @@
 <?php
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . "/../modelos/registro.php";
 
 class RegistroControlador
@@ -7,107 +11,186 @@ class RegistroControlador
     private $modelo;
 
     public function __construct()
-    { //metodo que se ejecuta al instanciar la clase
-        //Inicia el modelo  
+    {
         $this->modelo = new Registro();
     }
 
     public function Inicio()
     {
-        //Evita que con el botón "Atrás" muestre datos tras cerrar sesión)
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
         header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
 
-        require_once "vistas/inicio/encabezado.php";
-        require_once "vistas/formularios/registrousu.php";
-        require_once "vistas/inicio/pie.php";
+        require_once __DIR__ . "/../vistas/inicio/encabezado.php";
+        require_once __DIR__ . "/../vistas/formularios/registrousu.php";
+        require_once __DIR__ . "/../vistas/inicio/pie.php";
     }
 
     public function RegistrarUsuario()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            //limpiar y obtener los valores de las variables de entrada, se agrega mb_strtolower
-            //para que se ingrese los datos del correo siempre en minusculas
-            $correo = isset($_POST['correo']) ? mb_strtolower(trim($_POST['correo']), 'UTF-8') : null;
-            $contrasena = isset($_POST['contrasena']) ? $_POST['contrasena'] : null;
-            $confirmar_contrasena = isset($_POST['confirmar_contrasena']) ? $_POST['confirmar_contrasena'] : null;
-            $rol = isset($_POST['rol']) ? trim($_POST['rol']) : null;
-            $captcha = isset($_POST['g-recaptcha-response']) ? trim($_POST['g-recaptcha-response']) : ''; //Validar captcha
+            $urlRegistro          = "/RUPE/index.php?c=registro&a=Inicio";
+            $correo               = isset($_POST['correo']) ? mb_strtolower(trim($_POST['correo']), 'UTF-8') : '';
+            $contrasena           = $_POST['contrasena'] ?? '';
+            $confirmar_contrasena = $_POST['confirmar_contrasena'] ?? '';
+            $rol                  = isset($_POST['rol']) ? trim($_POST['rol']) : 'usuario';
+            $captcha              = isset($_POST['g-recaptcha-response']) ? trim($_POST['g-recaptcha-response']) : '';
 
-            //validar campos vacios            
-            if ($correo === '' || $contrasena === '') {
-                $this->recargarLogin("Todos los campos son obligatorios");
-                return;
+            // 1. Validar campos vacíos
+            if ($correo === '' || $contrasena === '' || $confirmar_contrasena === '') {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Campos requeridos',
+                    'mensaje' => 'Todos los campos son obligatorios.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRegistro}");
+                exit();
             }
-            //validar que se haya marcado la casilla del captcha
-            if ($captcha === '') {
-                echo "<script>alert('Favor de marcar la casilla \"No soy un robot\".'); window.history.back();</script>";
-                return;
+
+            // 2. Validar correo electrónico
+            if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Correo no válido',
+                    'mensaje' => 'Ingresa un correo electrónico válido.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRegistro}");
+                exit();
             }
-            //Verificar token local
+
+            // 3. Validar captcha (omite en localhost y usa cURL en hosting)
             $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
             if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
                 $captchavalido = true;
             } else {
-                $llave = "6Leaaf8tAAAAALGcpESc5NKhDE8-DhCiKK3hn5Mu";
-                $url = "https://google.com{$llave}&response=" . urlencode($captcha);
-                //para consultar en 2do plano
-                $respuesta = @file_get_contents($url);
+                if ($captcha === '') {
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Verificación requerida',
+                        'mensaje' => 'Favor de marcar la casilla "No soy un robot".',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: {$urlRegistro}");
+                    exit();
+                }
+
+                $llave = "6LdFjk8uAAAAAOoUQAAf3_h7ISCxyPnwop4gnLtg";
+                $url   = "https://google.com" . "/recaptcha/api/siteverify";
+                $datos = http_build_query([
+                    'secret'   => $llave,
+                    'response' => $captcha
+                ]);
+
+                if (function_exists('curl_init')) {
+                    $ch = curl_init($url);
+                    curl_setopt($ch, CURLOPT_POST, true);
+                    curl_setopt($ch, CURLOPT_POSTFIELDS, $datos);
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+                    $respuesta = curl_exec($ch);
+                    curl_close($ch);
+                } else {
+                    $respuesta = @file_get_contents($url . '?' . $datos);
+                }
+
                 $datosrespuesta = json_decode($respuesta, true);
-                $captchavalido = !empty($datosrespuesta['success']);
-            }                
-            
+                $captchavalido  = !empty($datosrespuesta['success']);
+            }
+
             if (!$captchavalido) {
-                echo "<script>alert('Verificación invalida, intente de nuevo'); window.history.back();</script>";
-                return;
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Verificación inválida',
+                    'mensaje' => 'No se pudo validar el captcha. Intenta de nuevo.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRegistro}");
+                exit();
+            }
+            
+            // Mínimo 8 caracteres, al menos una letra, un número y un símbolo, sin espacios
+            if (!preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/', $contrasena)) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Contraseña no válida',
+                    'mensaje' => 'La contraseña debe tener mínimo 8 caracteres e incluir al menos una letra, un número y un símbolo (sin espacios).',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRegistro}");
+                exit();
             }
 
-            //Seguridad en el Servidor
-            if (empty($correo) || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-                echo "Error: Correo electrónico no válido.";
-                return;
-            }
-            //Mínimo 8 caracteres, letras y números
-            if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/', $contrasena)) {
-                echo "Error: La contraseña debe ser alfanumérica con mínimo 8 caracteres.";
-                return;
-            }
             if ($contrasena !== $confirmar_contrasena) {
-                echo "Error: Las contraseñas no coinciden.";
-                return;
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Error de confirmación',
+                    'mensaje' => 'Las contraseñas no coinciden.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: {$urlRegistro}");
+                exit();
             }
-            $id_roles = '2'; //rol usuario asignada
 
-            //Validar rol administrador
+            $id_roles = '2'; // Rol usuario por defecto
+
+            // 5. Validar rol administrador
             if ($rol === 'administrador') {
-                $confirmacion_admin = isset($_POST['contrasena_admin']) ? trim($_POST['contrasena_admin']) : ''; //recibe contraseña de confirmación
-
-                $CONTRASENA_ADMIN_REQUERIDA = "Responsable2026"; //contraseña para validar al administrador
+                $confirmacion_admin         = trim($_POST['contrasena_admin'] ?? '');
+                $CONTRASENA_ADMIN_REQUERIDA = "Responsable2026";
 
                 if ($confirmacion_admin !== $CONTRASENA_ADMIN_REQUERIDA) {
-                    echo "<script>alert('Error: La contraseña de confirmación para el rol Administrador es incorrecta.'); window.history.back();</script>";
-                    return;
+                    $_SESSION['aviso_modal'] = [
+                        'titulo'  => 'Clave de administrador incorrecta',
+                        'mensaje' => 'La contraseña de confirmación para el rol Administrador es incorrecta.',
+                        'tipo'    => 'warning'
+                    ];
+                    header("Location: {$urlRegistro}");
+                    exit();
                 }
-                $id_roles = '1'; //rol Administrador asignada
+                $id_roles = '1';
             }
-            $contrasenaencriptada = password_hash($contrasena, PASSWORD_DEFAULT); //Encripta la contraseña antes de guardarla en la base de datos
 
-            // Llamar al método del modelo para registrar el usuario
+            $contrasenaencriptada = password_hash($contrasena, PASSWORD_DEFAULT);
             $resultado = $this->modelo->registrarUsuario($id_roles, $correo, $contrasenaencriptada);
 
-            if ($resultado) {
-                if (session_status() === PHP_SESSION_NONE) {
-                    session_start();
-                }
-                $_SESSION['mensaje_exito'] = "¡Registro correcto! Iniciar Sesión";
-                // Debe enviar a la pagina de inicio de sesión
-                header("Location: index.php?c=iniciarsesion&a=Inicio");
-                exit();
+            if ($resultado === 'ok') {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => '¡Registro correcto!',
+                    'mensaje' => 'Tu cuenta fue creada exitosamente. Ya puedes iniciar sesión.',
+                    'tipo'    => 'success'
+                ];
+                header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            } elseif ($resultado === 'duplicado') {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Correo ya registrado',
+                    'mensaje' => 'Este correo ya se encuentra registrado en RUPE.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: /RUPE/index.php?c=registro&a=Inicio");
             } else {
-                echo "Error al registrar el usuario.";
-                return;
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Error al registrar',
+                    'mensaje' => 'Ocurrió un error al registrar el usuario. Intenta nuevamente.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: /RUPE/index.php?c=registro&a=Inicio");
             }
+            exit();
         }
     }
+    public function verificarCorreo()
+    {
+        if (ob_get_length()) ob_clean();
+        header('Content-Type: application/json; charset=utf-8');
+
+        $correo = isset($_POST['correo']) ? mb_strtolower(trim($_POST['correo']), 'UTF-8') : '';
+        $existe = ($correo !== '' && filter_var($correo, FILTER_VALIDATE_EMAIL))
+            ? $this->modelo->correoRegistrado($correo)
+            : false;
+
+        echo json_encode([
+            'existe'  => $existe,
+            'mensaje' => $existe ? 'Este correo electrónico ya se encuentra registrado en RUPE.' : ''
+        ], JSON_UNESCAPED_UNICODE);
+        exit();
+    }
 }
+
+

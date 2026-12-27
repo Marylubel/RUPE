@@ -11,6 +11,11 @@ class CerrarsesionControlador
 
     public function Inicio()
     {
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+
         //Se borran las variables de sesión (id_usuario, correo, rol, nombres y fotos)
         $_SESSION = array();
 
@@ -37,8 +42,8 @@ class CerrarsesionControlador
     }
 }
 
-// Para que funcione cerrar llamandolo por index o directamente
-if (basename($_SERVER['PHP_SELF']) === 'cerrarsesion.php') {
+// Para que funcione llamándolo directamente (sin pasar por index.php)
+if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
     $controlador = new CerrarsesionControlador();
     $controlador->Inicio();
 }
