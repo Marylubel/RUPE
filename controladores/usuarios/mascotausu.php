@@ -8,24 +8,28 @@ require_once __DIR__ . "/../../modelos/usuarios/mascotausu.php";
 
 class MascotausuControlador
 {
-    private $modelo;
+    private $modelo;    
 
     public function __construct()
     {
-        $this->modelo = new Mascotausu();
+        $this->modelo = new Mascotausu();        
+    }
+
+    public function sinCache()
+    {
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
     }
 
     public function Inicio()
     {
-        //Evita que con el botón "Atrás" muestre datos tras cerrar sesión)
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Cache-Control: post-check=0, pre-check=0", false);
-        header("Pragma: no-cache");
-
         if (!isset($_SESSION['id_usuario'])) {
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+        $this->sinCache();
 
         $listaEspecies = $this->modelo->obtenerEspecies();
         $listaSexos    = $this->modelo->obtenerSexos();
@@ -48,6 +52,8 @@ class MascotausuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+        $this->sinCache();
+
         $misMascotas = $this->modelo->obtenerMascotasPorUsuario($_SESSION['id_usuario']);
 
         require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php";
@@ -74,8 +80,7 @@ class MascotausuControlador
                 'titulo' => 'Error',
                 'mensaje' => 'No se elimino la mascota correctamente.',
                 'tipo' => 'warning'
-            ];
-            
+            ];            
         }
         header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
         exit();
@@ -85,6 +90,8 @@ class MascotausuControlador
     {
         header('Content-Type: application/json; charset=utf-8');
         $action = $_GET['action'] ?? '';
+
+        $this->sinCache();
 
         if ($action === 'getRazas') {
             $id_especie = filter_input(INPUT_GET, 'id_especie', FILTER_VALIDATE_INT);
@@ -149,6 +156,16 @@ class MascotausuControlador
                 header("Location: {$urlRetorno}");
                 exit();
             }
+            //validar que el mismo usuario no tenga otra mascota activa con el mismo nombre
+            if ($this->modelo->existeMascota($id_usuario, $nombre, $id_mascota)) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo' => 'Nombre duplicado',
+                    'mensaje' => "Ya tiene una mascota registrada con el nombre \"{$nombre}\". Ingrese un nombrre diferente.",
+                    'tipo' => 'warning'
+                    ];
+                    header("Location: {$urlRetorno}");
+                    exit();
+            }
             //extrae palabras que contengan vocales
             preg_match_all('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}/u', $sena_particular, $coincidencias);
             $palabrasValidas = array_filter($coincidencias[0] ?? [], function ($p) {
@@ -173,9 +190,12 @@ class MascotausuControlador
                 header("Location: {$urlRetorno}");
                 exit();
             }
+
+            //prefijo dinamico unicamente para rutas de fotos
+            $prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+            $rutaWebFoto = "{$prefijoWeb}/assets/fotos/Mascota.jpg";
             
-            //conservar la foto vigente si está editando
-            $rutaWebFoto = "/RUPE/assets/fotos/Mascota.jpg";
+            //conservar la foto vigente si está editando            
             $mascotaVigente = null;
             if ($id_mascota) {
                 $mascotaVigente = $this->modelo->obtenerMascotaPorId($id_mascota, $id_usuario);
@@ -236,10 +256,15 @@ class MascotausuControlador
                     header("Location: {$urlRetorno}");
                     exit();
                 }
-
+                $tipoReal = '';
+                if (function_exists('finfo_open')) {
                 $finfo    = finfo_open(FILEINFO_MIME_TYPE);
                 $tipoReal = finfo_file($finfo, $rutaTemporal);
                 finfo_close($finfo);
+                } else {
+                    $infoImg  = @getimagesize($rutaTemporal);
+                    $tipoReal = $infoImg['mime'] ?? '';
+                }                
 
                 $tiposPermitidos = [
                     'image/jpeg' => 'jpg',
@@ -254,14 +279,14 @@ class MascotausuControlador
 
                 $extensionSegura   = $tiposPermitidos[$tipoReal];
                 $nombreFoto        = "mascota_" . time() . "_" . uniqid() . "." . $extensionSegura;
-                $directorioUploads = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/mascotas/";
+                $directorioUploads = __DIR__ . "/../../uploads/mascotas/";
 
                 if (!is_dir($directorioUploads)) {
-                    mkdir($directorioUploads, 0777, true);
+                    mkdir($directorioUploads, 0755, true);
                 }
 
                 if (move_uploaded_file($rutaTemporal, $directorioUploads . $nombreFoto)) {
-                    $rutaWebFoto = "/RUPE/uploads/mascotas/" . $nombreFoto;
+                    $rutaWebFoto = "{$prefijoWeb}/uploads/mascotas/" . $nombreFoto;
                 } else {
                     $_SESSION['error_foto'] = "Error interno al guardar la foto de la mascota.";
                     header("Location: {$urlRetorno}");
@@ -322,8 +347,9 @@ class MascotausuControlador
         }
     }
 }
-
-$controlador = new MascotausuControlador();
+//proteccion para evitar doble ejecución si entra por el index
+if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
+    $controlador = new MascotausuControlador();
 
 if (isset($_GET['action'])) {
     $controlador->procesarAjax();
@@ -335,4 +361,5 @@ if (isset($_GET['action'])) {
     $controlador->guardar();
 } else {
     $controlador->Inicio();
+}
 }

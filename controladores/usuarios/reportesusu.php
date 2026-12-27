@@ -23,6 +23,13 @@ class ReporteusuControlador
     {
         $this->modelo = new Reporteusu();
     }
+        private function sinCache()
+    {
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+    }
 
     public function Inicio()
     {
@@ -30,6 +37,8 @@ class ReporteusuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+
+        $this->sinCache();        
 
         $misMascotas  = $this->modelo->obtenerMascotasUsuario($_SESSION['id_usuario']);        
         $modelosPersonal = new Personal();
@@ -78,7 +87,17 @@ class ReporteusuControlador
 
     public function procesarAjax()
     {
+        //limpia cualquier salto de línea, espacio o error antes del servidor
+        if (ob_get_length()) ob_clean();
+        //Respuestas JSON 
         header('Content-Type: application/json; charset=utf-8');
+
+        //validar sesión activa
+        if (!isset($_SESSION['id_usuario'])) {
+            echo json_encode([]);
+            exit;
+        }
+
         $action = $_GET['action'] ?? '';
         $modeloPersonal = new Personal();
 
@@ -182,10 +201,11 @@ class ReporteusuControlador
             $dtFecha = DateTime::createFromFormat('Y-m-d', $fecha);
             $fechaValida = $dtFecha && $dtFecha->format('Y-m-d') === $fecha;
 
-            if (!$fechaValida || $fecha < '2026-12-01' || $fecha > date('Y-m-d')) {
+            //se indica a partir de que fecha serán validos los reportes, inicia el 01 de enero del 2026 hasta la fecha
+            if (!$fechaValida || $fecha < '2026-01-01' || $fecha > date('Y-m-d')) {
                 $_SESSION['aviso_modal'] = [
                     'titulo' => 'Fecha inválida',
-                    'mensaje' => 'La fecha del extravío debe estar entre el 01/12/2026 y el día de hoy',
+                    'mensaje' => 'La fecha del extravío debe estar entre el 01/01/2026 y el día de hoy',
                     'tipo' => 'warning'
                 ];
                 header("Location: {$urlRetorno}");
@@ -415,17 +435,21 @@ class ReporteusuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+        $this->sinCache();
 
         $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
         $reporte = $folio ? $this->modelo->obtenerDetalleReporte($folio) : null;
 
         //bloquea el acceso si cambia el estatus a mascota recuperada
+        $idDuenoRep = (int)($reporte['id_usuario_reporte'] ?? $reporte['id_usuario'] ?? 0);
+        $noSuReporte = ($idDuenoRep !== (int)$_SESSION['id_usuario']);
         $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
-        if (!$reporte || $esRecuperado) {
+
+        if (!$reporte || $noSuReporte || $esRecuperado) {
             $_SESSION['aviso_modal'] = [
-                'titulo'  => 'Reporte cerrado',
-                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
-                'tipo'    => 'info'
+                'titulo'  => 'Acceso no disponible',
+                'mensaje' => 'Esta ficha de búsqueda no esta disponible o no pertenece a tu cuenta.',
+                'tipo'    => 'warning'
             ];
             header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
@@ -442,16 +466,21 @@ class ReporteusuControlador
             exit();
         }
 
-        $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
-        $reporte = $this->modelo->obtenerDetalleReporte($folio);
+        $this->sinCache();
 
-        //cambia el acceso a la descarga si la ficha cambia a recuperada.
+        $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
+        $reporte = $folio ? $this->modelo->obtenerDetalleReporte($folio) : null;
+
+        //Bloquea el acceso si no existe, no pertenece al usuario o cambia a recuperada.
+        $idDuenoRep = (int)($reporte['id_usuario_reporte'] ?? $reporte['id_usuario'] ?? 0);
+        $noSuReporte = ($idDuenoRep !== (int)$_SESSION['id_usuario']);
         $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
-        if (!$reporte || $esRecuperado) {
+
+        if (!$reporte || $noSuReporte || $esRecuperado) {
             $_SESSION['aviso_modal'] = [
-                'titulo'  => 'Reporte cerrado',
-                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
-                'tipo'    => 'info'
+                'titulo'  => 'Acceso no disponible',
+                'mensaje' => 'Esta  ficha de búsqueda no esta disponible o no pertenece al usuario.',
+                'tipo'    => 'warning'
             ];
             header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
@@ -589,6 +618,9 @@ class ReporteusuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+
+        $this->sinCache();
+
         $misReportes = $this->modelo->obtenerReportesUsuario($_SESSION['id_usuario']) ?? [];
 
         foreach ($misReportes as &$rep) {
@@ -600,8 +632,6 @@ class ReporteusuControlador
         require_once __DIR__ . "/../../vistas/usuarios/misreportes.php";
         require_once __DIR__ . "/../../vistas/inicio/pie.php";
     }
-
-
 
     public function cambiarEstado()
     {
@@ -660,7 +690,8 @@ class ReporteusuControlador
         exit();
     }
 }
-
+//Protege el bloque de ejecución final para que no se ejecute dos veces
+if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
 $controlador = new ReporteusuControlador();
 
 if (isset($_GET['action'])) {
@@ -679,4 +710,5 @@ if (isset($_GET['action'])) {
     $controlador->guardar();
 } else {
     $controlador->Inicio();
+}
 }

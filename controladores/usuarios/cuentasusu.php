@@ -6,9 +6,9 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . "/../../modelos/usuarios/cuentasusu.php";
 
-class CuentausuControlador
+class CuentasusuControlador
 {
-    private $modelo;
+    private $modelo;    
 
     public function __construct()
     {
@@ -20,6 +20,23 @@ class CuentausuControlador
         return !empty($_SESSION['id_roles']) && ($_SESSION['id_roles'] == 1 || $_SESSION['id_roles'] === 'administrador');
     }
 
+    //AJAX para verificar si la contraseña actual es correcta
+    public function verificarActual() {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!isset($_SESSION['id_usuario'])) {
+            echo json_encode(['ok' => false, 'mensaje' => 'Sesión no válida']);
+            exit();
+        }
+        $actual = $_POST['contrasena_actual'] ?? '';
+        $valida = ($actual !== '') && $this->modelo->verificarContrasenaActual($_SESSION['id_usuario'], $actual);
+
+        echo json_encode([
+            'ok' => $valida,
+            'mensaje' => $valida ? '' : 'La contraseña ingresada no es la actual'
+        ], JSON_UNESCAPED_UNICODE);
+        exit();        
+    }
+
     // Mostrar formulario de cambio de contraseña
     public function Inicio()
     {
@@ -27,6 +44,11 @@ class CuentausuControlador
             header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+        // Evita caché del navegador al usar el botón Atrás
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
 
         //Encabezado dinámico de acuerdo al rol
         if ($this->Admin()) {
@@ -46,41 +68,64 @@ class CuentausuControlador
             exit();
         }
 
-        $id_usuario       = $_SESSION['id_usuario'];
+        $urlFormulario      = "/RUPE/index.php?c=cuentasusu&a=Inicio";
+        $id_usuario         = $_SESSION['id_usuario'];
         $contrasena_actual  = $_POST['contrasena_actual'] ?? '';
         $contrasena_nueva   = $_POST['contrasena_nueva'] ?? '';
         $contrasena_confirm = $_POST['contrasena_confirm'] ?? '';
 
-        if (strlen($contrasena_nueva) < 6) {
-            echo "<script>alert('La nueva contraseña debe tener al menos 6 caracteres.'); 
-            window.history.back();</script>";
+        //validar que no este vacío el campo de la contraseña actual
+        if (trim($contrasena_actual) === '') {
+            $_SESSION['error_contrasena_actual'] = 'Ingresa tu contraseña actual';
+            header("Location: {$urlFormulario}");
             exit();
         }
-
-        if ($contrasena_nueva !== $contrasena_confirm) {
-            echo "<script>alert('La nueva contraseña y su confirmación no coinciden.'); 
-            window.history.back();</script>";
-            exit();
-        }
-
+        //validar la contraseña actual
         if (!$this->modelo->verificarContrasenaActual($id_usuario, $contrasena_actual)) {
-            echo "<script>alert('La contraseña actual es incorrecta.'); window.history.back();</script>";
+            $_SESSION['error_contrasena_actual'] = 'La contraseña actual ingresada es incorrecta.';
+            header("Location: {$urlFormulario}");
+            exit();
+        }
+        // Mínimo 8 caracteres, al menos una letra, un número y un símbolo, sin espacios
+        if (!preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/', $contrasena_nueva)) {            
+            $_SESSION['error_contrasena_nueva'] = 'Debe tener mínimo 8 caracteres e incluir al menos una letra mayúscula, un número y un símbolo, sin espacios';
+            header("Location: {$urlFormulario}");
             exit();
         }
 
+        if ($contrasena_nueva === $contrasena_actual) {            
+            $_SESSION['error_contrasena_nueva'] = 'La nueva contraseña debe ser diferente a la actual';
+            header("Location: {$urlFormulario}");
+            exit();
+        }
+
+        if ($contrasena_nueva !== $contrasena_confirm) {            
+            $_SESSION['error_contrasena_confirm'] = 'Las contraseñas no coinciden';
+            header("Location: {$urlFormulario}");
+            exit();
+        }
+       
         if ($this->modelo->actualizarContrasena($id_usuario, $contrasena_nueva)) {
             $destino = $this->Admin()
-                ? '/RUPE/index.php?c=perfiladministrador&a=Inicio' 
+                ? '/RUPE/index.php?c=perfiladministrador&a=Inicio'
                 : '/RUPE/index.php?c=perfilusuario&a=Inicio';
-            echo "<script>alert('¡Contraseña actualizada correctamente!'); 
-            window.location.href='/RUPE/index.php?c=perfilusuario&a=Inicio';</script>";
 
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => '¡Contraseña actualizada!',
+                'mensaje' => 'Tu contraseña se modificó correctamente.',
+                'tipo'    => 'success'
+            ];
+            header("Location: {$destino}");
         } else {
-            echo "<script>alert('Ocurrió un error al actualizar la contraseña.'); 
-            window.history.back();</script>";
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Error al actualizar',
+                'mensaje' => 'Ocurrió un error al guardar la nueva contraseña. Intenta nuevamente.',
+                'tipo'    => 'warning'
+            ];
+            header("Location: {$urlFormulario}");
         }
         exit();
-    }
+    }        
 
     // Borrado lógico de cuenta y cierre automático de sesión
     public function eliminarCuenta()
@@ -109,15 +154,32 @@ class CuentausuControlador
             }
             session_destroy();
 
-            echo "<script>alert('Tu cuenta ha sido dada de baja correctamente.'); window.location.href='/RUPE/index.php';</script>";
+             // Iniciar sesión temporal para mostrar el modal de despedida en el inicio
+            session_start();
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Cuenta dada de baja',
+                'mensaje' => 'Tu cuenta ha sido dada de baja correctamente.',
+                'tipo'    => 'success'
+            ];
+            header("Location: /RUPE/index.php");
         } else {
-            echo "<script>alert('No se pudo dar de baja la cuenta. Intenta más tarde.'); window.history.back();</script>";
+            $destino = $this->Admin()
+                ? '/RUPE/index.php?c=perfiladministrador&a=Inicio'
+                : '/RUPE/index.php?c=perfilusuario&a=Inicio';
+
+            $_SESSION['aviso_modal'] = [
+                'titulo'  => 'Error al dar de baja',
+                'mensaje' => 'No se pudo dar de baja la cuenta. Intenta más tarde.',
+                'tipo'    => 'warning'
+            ];
+            header("Location: {$destino}");
         }
         exit();
     }
 }
+
 if (basename($_SERVER['SCRIPT_FILENAME']) === 'cuentasusu.php') {
-    $controlador = new CuentausuControlador();
+    $controlador = new CuentasusuControlador();
 
     if (isset($_GET['accion']) && $_GET['accion'] === 'eliminar') {
         $controlador->eliminarCuenta();
