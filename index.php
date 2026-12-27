@@ -1,5 +1,16 @@
 <?php
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+//Evitar caché en el navegador (protege el botón Atrás tras cerrar sesión)
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0"); //prohibe almacera la página en el disco o RAM
+header("Cache-Control: post-check=0, pre-check=0", false); //Es una regla de compatibilidad adicional para navegadores antiguos
+header("Pragma: no-cache"); //Para asegurar que proxies o navegadores viegos guarden cache
+header("Expires: Sat, 26 Jul 1997 05:00:00 GMT"); //Marca la página como caducada desde 1997 para que ningun navegador la guarde en caché
+        // 1997 es una fecha pasada fija usada como estándar en desarrollo web
+
+
 require_once __DIR__ . "/modelos/BasedeDatos.php";
 
 //limpiar parametros de la URL para evitar inyecciones de código
@@ -33,21 +44,18 @@ if ($archivoControlador !== null) {
 
     if (class_exists($nombreClase)) {
         $controlador = new $nombreClase();
+        //comprueba que el método exista en la clase
+        if (method_exists($controlador, $accionInput)) {
+            call_user_func(array($controlador, $accionInput));
+        } else {
+            //si no existe el método, se carga la acción por defecto
+            call_user_func(array($controlador, "Inicio"));
+        }
+        exit();
     }
-    //comprueba que el método exista en la clase
-    if (method_exists($controlador, $accionInput)) {
-        call_user_func(array($controlador, $accionInput));
-    } else {
-        //si no existe el método, se carga la acción por defecto
-        call_user_func(array($controlador, "Inicio"));
-    }
-} else {
-    //si no existe el archivo o 'c' está vacío, se envía a inicio
-    require_once "controladores/inicio.php";
-    $controlador = new InicioControlador();
-    call_user_func(array($controlador, "Inicio"));
 }
 
-
-
-
+//si no existe el archivo o 'c' está vacío, se envía a inicio
+require_once __DIR__ . "/controladores/inicio.php";
+$controlador = new InicioControlador();
+call_user_func(array($controlador, "Inicio"));
