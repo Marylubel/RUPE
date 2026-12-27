@@ -42,7 +42,7 @@
                             <!--<label class="form-check-label"><input type="checkbox" name="recordarme" class="form-check-input me-1" value="remember-me" <?php echo isset($_COOKIE['rupe_recordar']) ? 'checked' : ''; ?>>Recordarme</label>-->
                         </div>
                         <div class="col-6 text-end">
-                            <a href="#" class="small" style="color: #0f4264;">¿Olvidaste tu contraseña?</a>
+                            <a href="/RUPE/index.php?c=recuperar&a=Inicio" class="small" style="color: #0f4264;">¿Olvidaste tu contraseña?</a>
                         </div>
                     </div>                    
 
