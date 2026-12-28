@@ -30,7 +30,7 @@ class RegistroControlador
     public function RegistrarUsuario()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $urlRegistro          = "/RUPE/index.php?c=registro&a=Inicio";
+            $urlRegistro          = "/RUPE2/index.php?c=registro&a=Inicio";
             $correo               = isset($_POST['correo']) ? mb_strtolower(trim($_POST['correo']), 'UTF-8') : '';
             $contrasena           = $_POST['contrasena'] ?? '';
             $confirmar_contrasena = $_POST['confirmar_contrasena'] ?? '';
@@ -156,21 +156,21 @@ class RegistroControlador
                     'mensaje' => 'Tu cuenta fue creada exitosamente. Ya puedes iniciar sesión.',
                     'tipo'    => 'success'
                 ];
-                header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+                header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             } elseif ($resultado === 'duplicado') {
                 $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Correo ya registrado',
                     'mensaje' => 'Este correo ya se encuentra registrado en RUPE.',
                     'tipo'    => 'warning'
                 ];
-                header("Location: /RUPE/index.php?c=registro&a=Inicio");
+                header("Location: /RUPE2/index.php?c=registro&a=Inicio");
             } else {
                 $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Error al registrar',
                     'mensaje' => 'Ocurrió un error al registrar el usuario. Intenta nuevamente.',
                     'tipo'    => 'warning'
                 ];
-                header("Location: /RUPE/index.php?c=registro&a=Inicio");
+                header("Location: /RUPE2/index.php?c=registro&a=Inicio");
             }
             exit();
         }
@@ -192,5 +192,4 @@ class RegistroControlador
         exit();
     }
 }
-
 

@@ -23,17 +23,23 @@ class RecuperarControlador
 
     public function Inicio()
     {
+        //Evita que Chrome y Edge guarden la vista en el cache y redirige al usuario a inicio de sesión
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
         header("Pragma: no-cache");
-        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+        header("Expires: 0");
+
+        if (!empty($_SESSION['id_usuario'])) {
+            header("Location: /RUPE/index.pjjp?c=iniciarsesio&a=Inicio");
+            exit();
+        }
 
         require_once __DIR__ . "/../vistas/inicio/encabezado.php";
         require_once __DIR__ . "/../vistas/formularios/recuperarcontrasena.php";
         require_once __DIR__ . "/../vistas/inicio/pie.php";
     }
 
-    // Paso 1: Recibe correo y envía/genera el código de 6 dígitos
+    //Recibe correo y envía/genera el código de 6 dígitos
     public function enviarCodigo()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -41,7 +47,7 @@ class RecuperarControlador
             exit();
         }
 
-        $urlRecuperar = "/RUPE/index.php?c=recuperar&a=Inicio";
+        $urlRecuperar = "/RUPE2/index.php?c=recuperar&a=Inicio";
         $correo       = mb_strtolower(trim($_POST['correo'] ?? ''), 'UTF-8');
 
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
@@ -70,15 +76,17 @@ class RecuperarControlador
         }
 
         // En Hosting (InfinityFree): Envío real por SMTP con PHPMailer
-        if (class_exists(PHPMailer::class)) {
-            $mail = new PHPMailer(true);
+        $claseMailer = 'PHPMailer\\PHPMailer\\PHPMailer';
+        if (class_exists($claseMailer)) {
+            $mail = new $claseMailer(true);
             try {
                 $mail->isSMTP();
-                $mail->Host       = 'https://gmail.com';
+                //$mail->Host       = 'https://gmail.com';
+                $mail->Host = 'smtp' . '.gmail.com';
                 $mail->SMTPAuth   = true;
                 $mail->Username   = 'TU_CORREO_GMAIL@gmail.com';      // <-- Coloca tu correo remitente
                 $mail->Password   = 'TU_CLAVE_DE_APLICACION_16_LETRAS'; // <-- Contraseña de aplicación de Google
-                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                $mail->SMTPSecure = 'tls';
                 $mail->Port       = 587;
                 $mail->CharSet    = 'UTF-8';
 
@@ -96,7 +104,7 @@ class RecuperarControlador
                     </div>";
 
                 $mail->send();
-            } catch (Exception $e) {
+            } catch (\Throwable $e) { //captura los errores que puedan existir por phpmailer o cualquiera de php
                 $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Error al enviar correo',
                     'mensaje' => 'No se pudo enviar el correo de verificación. Intenta más tarde.',
@@ -110,15 +118,15 @@ class RecuperarControlador
         exit();
     }
 
-    // Paso 2: Verifica el código y actualiza la nueva contraseña
+    //Verifica el código y actualiza la nueva contraseña
     public function restablecer()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: /RUPE/index.php?c=recuperar&a=Inicio");
+            header("Location: /RUPE2/index.php?c=recuperar&a=Inicio");
             exit();
         }
 
-        $urlRecuperar = "/RUPE/index.php?c=recuperar&a=Inicio";
+        $urlRecuperar = "/RUPE2/index.php?c=recuperar&a=Inicio";
         $correo       = mb_strtolower(trim($_SESSION['recup_correo'] ?? $_POST['correo'] ?? ''), 'UTF-8');
         $codigo       = trim($_POST['codigo'] ?? '');
         $nueva        = $_POST['contrasena_nueva'] ?? '';
@@ -151,7 +159,7 @@ class RecuperarControlador
                 'mensaje' => 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.',
                 'tipo'    => 'success'
             ];
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
         } else {
             $_SESSION['error_recup_codigo'] = "El código ingresado es incorrecto o ya expiró (15 min).";
             header("Location: {$urlRecuperar}");
@@ -163,7 +171,7 @@ class RecuperarControlador
     public function reiniciar()
     {
         unset($_SESSION['recup_correo'], $_SESSION['recup_paso'], $_SESSION['codigo_prueba_local']);
-        header("Location: /RUPE/index.php?c=recuperar&a=Inicio");
+        header("Location: /RUPE2/index.php?c=recuperar&a=Inicio");
         exit();
     }
 }
