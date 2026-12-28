@@ -45,12 +45,12 @@ class LocalizacionControlador
     public function guardar()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $destino = !empty($_SESSION['id_usuario']) ? '/RUPE/index.php?c=perfilusuario&a=Inicio' : '/RUPE/index.php';
+            $destino = !empty($_SESSION['id_usuario']) ? '/RUPE2/index.php?c=perfilusuario&a=Inicio' : '/RUPE2/index.php';
 
             $id_reporte_padre  = filter_input(INPUT_POST, 'id_reporte_padre', FILTER_VALIDATE_INT);
             $urlRetorno = $id_reporte_padre
-                ? "/RUPE/index.php?c=localizacion&a=Inicio&folio={$id_reporte_padre}"
-                : "/RUPE/index.php";
+                ? "/RUPE2/index.php?c=localizacion&a=Inicio&folio={$id_reporte_padre}"
+                : "/RUPE2/index.php";
 
             //Guardar datos capturados en formulario si al validar existe un error
             $_SESSION['form_localizacion_old'] = [
@@ -157,16 +157,86 @@ class LocalizacionControlador
             }
 
             // Subir fotografía de evidencia, acepta hasta 8MB y los optimiza el servidor
-            $rutaFoto = null;
-            $existeFoto = isset($_FILES['foto'])
-                && is_uploaded_file($_FILES['foto']['tmp_name'])
-                && $_FILES['foto']['error'] !== UPLOAD_ERR_NO_FILE;
+            //$rutaFoto = null;
+            //$existeFoto = isset($_FILES['foto'])
+            //   && is_uploaded_file($_FILES['foto']['tmp_name'])
+            //   && $_FILES['foto']['error'] !== UPLOAD_ERR_NO_FILE;
 
-            if ($existeFoto) {
-                if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK || $_FILES['foto']['size'] > 8 * 1024 * 1024) {
+            ///if ($existeFoto) {
+            //  if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK || $_FILES['foto']['size'] > 8 * 1024 * 1024) {
+            //      $_SESSION['aviso_modal'] = [
+            //          'titulo'  => 'Fotografía no válida',
+            //          'mensaje' => 'La fotografía supera el límite permitido de 8MB o no se pudo procesar.',
+            //          'tipo'    => 'warning'
+            //      ];
+            //      header("Location: {$urlRetorno}");
+            //      exit();
+            //   }
+
+            //   $infoImg  = @getimagesize($_FILES['foto']['tmp_name']);
+            //   $tipoReal = $infoImg ? ($infoImg['mime'] ?? '') : '';
+
+            //    $tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+            //   if (!in_array($tipoReal, $tiposPermitidos, true)) {
+            //       $_SESSION['aviso_modal'] = [
+            //           'titulo'  => 'Formato no permitido',
+            //           'mensaje' => 'Solo se aceptan fotografías en formato JPG, PNG o WebP.',
+            //           'tipo'    => 'warning'
+            //      ];
+            //      header("Location: {$urlRetorno}");
+            //       exit();
+            //  }
+
+            //   $nombreFoto = "avistamiento_" . time() . "_" . uniqid() . ".jpg";
+            //   $directorio = __DIR__ . "/../uploads/reportes/";
+            //   if (!is_dir($directorio)) {
+            //       mkdir($directorio, 0777, true);
+            //    }
+            //   $rutaDestino = $directorio . $nombreFoto;
+
+            // Redimensionar y comprimir a JPEG en el servidor
+            //   $imgOrigen = match ($tipoReal) {
+            //      'image/jpeg' => @imagecreatefromjpeg($_FILES['foto']['tmp_name']),
+            //      'image/png'  => @imagecreatefrompng($_FILES['foto']['tmp_name']),
+            //      'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($_FILES['foto']['tmp_name']) : false,
+            //      default      => false
+            //  };
+
+            //   if ($imgOrigen) {
+            //       $ancho = imagesx($imgOrigen);
+            //       if ($ancho > 1024) {
+            //           $imgEscalada = imagescale($imgOrigen, 1024);
+            //           if ($imgEscalada) {
+            //               imagedestroy($imgOrigen);
+            //               $imgOrigen = $imgEscalada;
+            //           }
+            //       }
+            //       imagejpeg($imgOrigen, $rutaDestino, 80);
+            //       imagedestroy($imgOrigen);
+            //       $rutaFoto = "/RUPE/uploads/reportes/" . $nombreFoto;
+            //   } elseif (move_uploaded_file($_FILES['foto']['tmp_name'], $rutaDestino)) {
+            //       $rutaFoto = "/RUPE/uploads/reportes/" . $nombreFoto;
+            //   }
+            // }
+            // Subir fotografía de evidencia, acepta hasta 8MB y los optimiza el servidor
+            $rutaFoto = null;
+
+            // Si POST llegó completamente vacío porque el archivo superó post_max_size del servidor
+            if (empty($_POST) && empty($_FILES) && ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+                $_SESSION['aviso_modal'] = [
+                    'titulo'  => 'Archivo demasiado pesado',
+                    'mensaje' => 'La fotografía excede el límite máximo permitido por el servidor.',
+                    'tipo'    => 'warning'
+                ];
+                header("Location: /RUPE2/index.php");
+                exit();
+            }
+
+            if (isset($_FILES['foto']) && $_FILES['foto']['error'] !== UPLOAD_ERR_NO_FILE) {
+                if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($_FILES['foto']['tmp_name']) || $_FILES['foto']['size'] > 8 * 1024 * 1024) {
                     $_SESSION['aviso_modal'] = [
                         'titulo'  => 'Fotografía no válida',
-                        'mensaje' => 'La fotografía supera el límite permitido de 8MB o no se pudo procesar.',
+                        'mensaje' => 'La fotografía supera el límite permitido (revisa upload_max_filesize en PHP o que pese menos de 8MB).',
                         'tipo'    => 'warning'
                     ];
                     header("Location: {$urlRetorno}");
@@ -190,11 +260,10 @@ class LocalizacionControlador
                 $nombreFoto = "avistamiento_" . time() . "_" . uniqid() . ".jpg";
                 $directorio = __DIR__ . "/../uploads/reportes/";
                 if (!is_dir($directorio)) {
-                    mkdir($directorio, 0777, true);
+                    mkdir($directorio, 0755, true);
                 }
                 $rutaDestino = $directorio . $nombreFoto;
 
-                // Redimensionar y comprimir a JPEG en el servidor
                 $imgOrigen = match ($tipoReal) {
                     'image/jpeg' => @imagecreatefromjpeg($_FILES['foto']['tmp_name']),
                     'image/png'  => @imagecreatefrompng($_FILES['foto']['tmp_name']),
@@ -213,11 +282,12 @@ class LocalizacionControlador
                     }
                     imagejpeg($imgOrigen, $rutaDestino, 80);
                     imagedestroy($imgOrigen);
-                    $rutaFoto = "/RUPE/uploads/reportes/" . $nombreFoto;
+                    $rutaFoto = "/RUPE2/uploads/reportes/" . $nombreFoto;
                 } elseif (move_uploaded_file($_FILES['foto']['tmp_name'], $rutaDestino)) {
-                    $rutaFoto = "/RUPE/uploads/reportes/" . $nombreFoto;
+                    $rutaFoto = "/RUPE2/uploads/reportes/" . $nombreFoto;
                 }
             }
+
 
             $guardado = $this->modelo->registrarLocalizacionInvitado(
                 $id_reporte_padre,
@@ -240,13 +310,7 @@ class LocalizacionControlador
                         : 'Tu reporte de avistamiento fue registrado para ayudar en la búsqueda de la mascota.',
                     'tipo'    => 'success'
                 ];
-                $esDeUsuarioConCuenta = !empty($reporteOriginal['id_usuario']);
-                if ($esDeUsuarioConCuenta && !empty($_SESSION['id_usuario'])) {
-                    header("Location: /RUPE/controladores/usaurios/localizadosusu.php");
-                } else {
-                    header("Location: /RUPE/index.php?c=localizacion&a=muro");
-                }
-                header("Location: /RUPE/index.php?c=localizacion&a=muro");
+                header("Location: /RUPE2/index.php?c=localizacion&a=muro");
             } else {
                 $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Error al guardar',
@@ -262,9 +326,18 @@ class LocalizacionControlador
     // Vista pública de todas las mascotas localizadas
     public function muro()
     {
-        $localizadas = $this->modelo->obtenerMuroInvitados();
+        $localizadas = $this->modelo->obtenerMascotasLocalizadas();
 
-        require_once __DIR__ . "/../vistas/inicio/encabezado.php";
+        if (!empty($_SESSION['id_usuario'])) {
+            $esAdmin = !empty($_SESSION['id_roles']) && ($_SESSION['id_roles'] == 1 || $_SESSION['id_roles'] === 'administrador');
+            if ($esAdmin) {
+                require_once __DIR__ . "/../vistas/inicio/encabezadoadmon.php";
+            } else {
+                require_once __DIR__ . "/../vistas/inicio/encabezadoingreso.php";
+            }
+        } else {
+            require_once __DIR__ . "/../vistas/inicio/encabezado.php";
+        }
         require_once __DIR__ . "/../vistas/inicio/mascotaslocalizadas.php";
         require_once __DIR__ . "/../vistas/inicio/pie.php";
     }
@@ -306,7 +379,7 @@ class LocalizacionControlador
 // Permite ejecutar guardar si el formulario va directo a controladores/localizacion
 if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
     $ctrl = new LocalizacionControlador();
-    
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ctrl->guardar();
     } else {
