@@ -3,11 +3,11 @@
          <h1 class="text-center mb-0 fw-bold" style="color: #0F4264;">RUPE</h1>
          <h3 class="h6 text-muted mb-3 text-center">Registro de Usuarios</h3>
 
-         <form id="formRegistro" action="/RUPE/index.php?c=registro&a=RegistrarUsuario" method="POST" novalidate>
+         <form id="formRegistro" action="/RUPE2/index.php?c=registro&a=RegistrarUsuario" method="POST" novalidate>
              <div class="row g-3 align-items-center">
                  <div class="col-md-4 text-center d-flex align-items-center justify-content-center">
-                     <img src="/RUPE/assets/imagenes/collageperros.jpg"
-                         onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg';"
+                     <img src="/RUPE2/assets/imagenes/collageperros.jpg"
+                         onerror="this.onerror=null; this.src='/RUPE2/assets/fotos/Mascota.jpg';"
                          alt="Collage Perros"
                          class="img-fluid rounded shadow-sm w-100"
                          style="object-fit: cover; max-height: 390px;">
@@ -22,7 +22,7 @@
                          <div class="col-sm-6">
                              <label for="contrasena" class="form-label fw-semibold small mb-1">Contraseña</label>
                              <input type="password" id="contrasena" name="contrasena" class="form-control form-control-sm" placeholder="********" required>
-                             <small class="text-muted d-block mt-1" style="font-size:0.70rem; line-height: 1.2;">Mínimo 8 caracteres: debe incluir mímimo una letra mayúscula, un número y un símbolo (ej. @, #, $, %, &amp;).</small>
+                             <small class="text-muted d-block mt-1" style="font-size:0.70rem; line-height: 1.2;">Mínimo 8 caracteres: debe incluir mínimo una letra mayúscula, un número y un símbolo (ej. @, #, $, %, &amp;).</small>
                              <div id="error-contrasena" class="text-danger small mt-1" style="display: none; font-size: 0.78rem;"></div>
                          </div>
                          <div class="col-sm-6">
@@ -114,178 +114,188 @@
          </div>
      </div>
  </div>
+ <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+
+
  <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const form                  = document.getElementById("formRegistro");
-        const correoInput           = document.getElementById("correo");
-        const passInput             = document.getElementById("contrasena");
-        const confirmInput          = document.getElementById("confirmar_contrasena");
-        const selectRol             = document.getElementById("seleccionrol");
-        const contrasenaAdminOculta = document.getElementById("contrasena_admin");
+     document.addEventListener("DOMContentLoaded", function() {
+         const form = document.getElementById("formRegistro");
+         const correoInput = document.getElementById("correo");
+         const passInput = document.getElementById("contrasena");
+         const confirmInput = document.getElementById("confirmar_contrasena");
+         const selectRol = document.getElementById("seleccionrol");
+         const contrasenaAdminOculta = document.getElementById("contrasena_admin");
 
-        const errCorreo  = document.getElementById("error-correo");
-        const errPass    = document.getElementById("error-contrasena");
-        const errConfirm = document.getElementById("error-confirmar");
-        const errRol     = document.getElementById("error-rol");
-        const errCaptcha = document.getElementById("error-captcha");
+         const errCorreo = document.getElementById("error-correo");
+         const errPass = document.getElementById("error-contrasena");
+         const errConfirm = document.getElementById("error-confirmar");
+         const errRol = document.getElementById("error-rol");
+         const errCaptcha = document.getElementById("error-captcha");
 
-        const modalElement      = document.getElementById("modalAdmin");
-        const btnConfirmarAdmin = document.getElementById("btnConfirmarAdmin");
-        const tokenAdminInput   = document.getElementById("tokenAdminInput");
-        const errorModal        = document.getElementById("errorModal");
-        const checkRobot        = document.getElementById("checkRobotRegistro");
-        const tokenCaptcha      = document.getElementById("tokenCaptchaRegistro");
-        let bypassModal         = false;
+         const modalElement = document.getElementById("modalAdmin");
+         const btnConfirmarAdmin = document.getElementById("btnConfirmarAdmin");
+         const tokenAdminInput = document.getElementById("tokenAdminInput");
+         const errorModal = document.getElementById("errorModal");
+         const checkRobot = document.getElementById("checkRobotRegistro");
+         const tokenCaptcha = document.getElementById("tokenCaptchaRegistro");
+         let bypassModal = false;
 
-        const regexCorreoEstricto   = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-        const regexContrasenaSegura = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
+         const regexCorreoEstricto = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+         const regexContrasenaSegura = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
 
-        function marcarError(input, divError, mensaje) {
-            if (input) input.classList.add("is-invalid");
-            if (divError) {
-                divError.textContent = mensaje;
-                divError.style.display = "block";
-            }
-            return false;
-        }
+         function marcarError(input, divError, mensaje) {
+             if (input) input.classList.add("is-invalid");
+             if (divError) {
+                 divError.textContent = mensaje;
+                 divError.style.display = "block";
+             }
+             return false;
+         }
 
-        function limpiarError(input, divError) {
-            if (input) input.classList.remove("is-invalid");
-            if (divError) {
-                divError.textContent = "";
-                divError.style.display = "none";
-            }
-            return true;
-        }
+         function limpiarError(input, divError) {
+             if (input) input.classList.remove("is-invalid");
+             if (divError) {
+                 divError.textContent = "";
+                 divError.style.display = "none";
+             }
+             return true;
+         }
 
-        function validarCorreo(mostrarVacio = false) {
-            const val = correoInput.value.trim();
-            if (val === "") {
-                return mostrarVacio
-                    ? marcarError(correoInput, errCorreo, "Ingresa tu correo electrónico.")
-                    : limpiarError(correoInput, errCorreo);
-            }
-            if (!regexCorreoEstricto.test(val)) {
-                return marcarError(correoInput, errCorreo, "Ingresa un correo electrónico válido (ej. usuario@dominio.com).");
-            }
-            return limpiarError(correoInput, errCorreo);
-        }
+         function validarCorreo(mostrarVacio = false) {
+             const val = correoInput.value.trim();
+             if (val === "") {
+                 return mostrarVacio ?
+                     marcarError(correoInput, errCorreo, "Ingresa tu correo electrónico.") :
+                     limpiarError(correoInput, errCorreo);
+             }
+             if (!regexCorreoEstricto.test(val)) {
+                 return marcarError(correoInput, errCorreo, "Ingresa un correo electrónico válido (ej. usuario@dominio.com).");
+             }
+             return limpiarError(correoInput, errCorreo);
+         }
 
-        function validarContrasena(mostrarVacio = false) {
-            const val = passInput.value;
-            if (val === "") {
-                return mostrarVacio
-                    ? marcarError(passInput, errPass, "Ingresa una contraseña.")
-                    : limpiarError(passInput, errPass);
-            }
-            if (/\s/.test(val)) {
-                return marcarError(passInput, errPass, "La contraseña no debe contener espacios.");
-            }
-            if (!regexContrasenaSegura.test(val)) {
-                return marcarError(passInput, errPass, "Debe tener mínimo 8 caracteres e incluir al menos una mayúscula, una minúscula, un número y un símbolo (ej. @, #, $, %, &).");
-            }
-            return limpiarError(passInput, errPass);
-        }
+         function validarContrasena(mostrarVacio = false) {
+             const val = passInput.value;
+             if (val === "") {
+                 return mostrarVacio ?
+                     marcarError(passInput, errPass, "Ingresa una contraseña.") :
+                     limpiarError(passInput, errPass);
+             }
+             if (/\s/.test(val)) {
+                 return marcarError(passInput, errPass, "La contraseña no debe contener espacios.");
+             }
+             if (!regexContrasenaSegura.test(val)) {
+                 return marcarError(passInput, errPass, "Debe tener mínimo 8 caracteres e incluir al menos una mayúscula, una minúscula, un número y un símbolo (ej. @, #, $, %, &).");
+             }
+             return limpiarError(passInput, errPass);
+         }
 
-        function validarConfirmacion(mostrarVacio = false) {
-            const val = confirmInput.value;
-            if (val === "") {
-                return mostrarVacio
-                    ? marcarError(confirmInput, errConfirm, "Confirma tu contraseña.")
-                    : limpiarError(confirmInput, errConfirm);
-            }
-            if (val !== passInput.value) {
-                return marcarError(confirmInput, errConfirm, "Las contraseñas no coinciden.");
-            }
-            return limpiarError(confirmInput, errConfirm);
-        }
+         function validarConfirmacion(mostrarVacio = false) {
+             const val = confirmInput.value;
+             if (val === "") {
+                 return mostrarVacio ?
+                     marcarError(confirmInput, errConfirm, "Confirma tu contraseña.") :
+                     limpiarError(confirmInput, errConfirm);
+             }
+             if (val !== passInput.value) {
+                 return marcarError(confirmInput, errConfirm, "Las contraseñas no coinciden.");
+             }
+             return limpiarError(confirmInput, errConfirm);
+         }
 
-        function validarRol(mostrarVacio = false) {
-            if (!selectRol.value) {
-                return mostrarVacio
-                    ? marcarError(selectRol, errRol, "Selecciona un rol de usuario.")
-                    : limpiarError(selectRol, errRol);
-            }
-            return limpiarError(selectRol, errRol);
-        }
+         function validarRol(mostrarVacio = false) {
+             if (!selectRol.value) {
+                 return mostrarVacio ?
+                     marcarError(selectRol, errRol, "Selecciona un rol de usuario.") :
+                     limpiarError(selectRol, errRol);
+             }
+             return limpiarError(selectRol, errRol);
+         }
 
-        function sincronizarCaptcha() {
-            if (checkRobot && tokenCaptcha) {
-                tokenCaptcha.value = checkRobot.checked ? "TOKEN_LOCAL_DE_PRUEBAS" : "";
-            }
-        }
+         function sincronizarCaptcha() {
+             if (checkRobot && tokenCaptcha) {
+                 tokenCaptcha.value = checkRobot.checked ? "TOKEN_LOCAL_DE_PRUEBAS" : "";
+             }
+         }
 
-        correoInput.addEventListener("input", () => validarCorreo(false));
-        correoInput.addEventListener("blur", () => {
-            correoInput.value = correoInput.value.trim().toLowerCase();
-            validarCorreo(true);
-        });
+         correoInput.addEventListener("input", () => validarCorreo(false));
+         correoInput.addEventListener("blur", () => {
+             correoInput.value = correoInput.value.trim().toLowerCase();
+             validarCorreo(true);
+         });
 
-        passInput.addEventListener("input", () => {
-            validarContrasena(false);
-            if (confirmInput.value !== "") validarConfirmacion(false);
-        });
-        passInput.addEventListener("blur", () => validarContrasena(true));
+         passInput.addEventListener("input", () => {
+             validarContrasena(false);
+             if (confirmInput.value !== "") validarConfirmacion(false);
+         });
+         passInput.addEventListener("blur", () => validarContrasena(true));
 
-        confirmInput.addEventListener("input", () => validarConfirmacion(false));
-        confirmInput.addEventListener("blur", () => validarConfirmacion(true));
+         confirmInput.addEventListener("input", () => validarConfirmacion(false));
+         confirmInput.addEventListener("blur", () => validarConfirmacion(true));
 
-        selectRol.addEventListener("change", () => validarRol(true));
+         selectRol.addEventListener("change", () => validarRol(true));
 
-        if (checkRobot) {
-            checkRobot.addEventListener("change", () => {
-                sincronizarCaptcha();
-                if (checkRobot.checked && errCaptcha) errCaptcha.style.display = "none";
-            });
-        }
+         if (checkRobot) {
+             checkRobot.addEventListener("change", () => {
+                 sincronizarCaptcha();
+                 if (checkRobot.checked && errCaptcha) errCaptcha.style.display = "none";
+             });
+         }
 
-        form.addEventListener("submit", function(e) {
-            if (bypassModal) return;
-            sincronizarCaptcha();
+         form.addEventListener("submit", function(e) {
+                 if (bypassModal) return;
+                 sincronizarCaptcha();
 
-            const okCorreo  = validarCorreo(true);
-            const okPass    = validarContrasena(true);
-            const okConfirm = validarConfirmacion(true);
-            const okRol     = validarRol(true);
+                 const okCorreo = validarCorreo(true);
+                 const okPass = validarContrasena(true);
+                 const okConfirm = validarConfirmacion(true);
+                 const okRol = validarRol(true);
 
-            let okCaptcha = true;
-            if (checkRobot && !checkRobot.checked) {
-                okCaptcha = false;
-                if (errCaptcha) {
-                    errCaptcha.textContent = "Por favor, marca la casilla 'No soy un robot'.";
-                    errCaptcha.style.display = "block";
-                }
-            }
+                 let okCaptcha = true;
+                 if (checkRobot) {
+                    if (!checkRobot.checked) {
+                     okCaptcha = false;
+                     if (errCaptcha) {
+                         errCaptcha.textContent = "Por favor, marca la casilla 'No soy un robot'.";
+                         errCaptcha.style.display = "block";
+                     }
+                 }
+             } else if (typeof grecaptcha !== "undefined" && !grecaptcha.getResponse()) {
+                 okCaptcha = false;
+                 if (errCaptcha) {
+                     errCaptcha.textContent = "Favor de marcar la casilla 'No soy un robot'.";
+                 }
+             }
 
-            if (!okCorreo || !okPass || !okConfirm || !okRol || !okCaptcha) {
-                e.preventDefault();
-                const primerInvalido = form.querySelector(".is-invalid");
-                if (primerInvalido) primerInvalido.focus();
-                return;
-            }
+             if (!okCorreo || !okPass || !okConfirm || !okRol || !okCaptcha) {
+                 e.preventDefault();
+                 const primerInvalido = form.querySelector(".is-invalid");
+                 if (primerInvalido) primerInvalido.focus();
+                 return;
+             }
 
-            if (selectRol.value === "administrador") {
-                e.preventDefault();
-                tokenAdminInput.value = "";
-                tokenAdminInput.classList.remove("is-invalid");
-                if (errorModal) errorModal.style.display = "none";
-                new bootstrap.Modal(modalElement).show();
-            }
-        });
+             if (selectRol.value === "administrador") {
+                 e.preventDefault();
+                 tokenAdminInput.value = "";
+                 tokenAdminInput.classList.remove("is-invalid");
+                 if (errorModal) errorModal.style.display = "none";
+                 new bootstrap.Modal(modalElement).show();
+             }
+         });
 
-        if (btnConfirmarAdmin) {
-            btnConfirmarAdmin.addEventListener("click", function() {
-                if (tokenAdminInput.value.trim() === "") {
-                    tokenAdminInput.classList.add("is-invalid");
-                    if (errorModal) errorModal.style.display = "block";
-                    tokenAdminInput.focus();
-                } else {
-                    sincronizarCaptcha();
-                    contrasenaAdminOculta.value = tokenAdminInput.value.trim();
-                    bypassModal = true;
-                    form.submit();
-                }
-            });
-        }
-    });
-</script>
+     if (btnConfirmarAdmin) {
+         btnConfirmarAdmin.addEventListener("click", function() {
+             if (tokenAdminInput.value.trim() === "") {
+                 tokenAdminInput.classList.add("is-invalid");
+                 if (errorModal) errorModal.style.display = "block";
+                 tokenAdminInput.focus();
+             } else {
+                 sincronizarCaptcha();
+                 contrasenaAdminOculta.value = tokenAdminInput.value.trim();
+                 bypassModal = true;
+                 form.submit();
+             }
+         });
+     }
+     });
+ </script>

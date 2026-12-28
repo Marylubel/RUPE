@@ -29,7 +29,7 @@ unset(
 
                     <?php if ($paso === 1): ?>
                         <!-- PASO 1: SOLICITAR CÓDIGO -->
-                        <form id="formSolicitarCodigo" action="/RUPE/index.php?c=recuperar&a=enviarCodigo" method="POST" novalidate>
+                        <form id="formSolicitarCodigo" action="/RUPE2/index.php?c=recuperar&a=enviarCodigo" method="POST" novalidate>
                             <div class="mb-3">
                                 <label for="correo_recup" class="form-label fw-semibold">Correo Electrónico registrado</label>
                                 <input type="email"
@@ -49,7 +49,7 @@ unset(
                                 <button type="submit" class="btn btn-sm fw-bold text-dark w-50 py-2 shadow-sm" style="background-color: #75B0D7;">
                                     Enviar código
                                 </button>
-                                <a href="/RUPE/index.php?c=iniciarsesion&a=Inicio" class="btn btn-outline-secondary btn-sm fw-bold w-50 py-2 d-flex align-items-center justify-content-center">
+                                <a href="/RUPE2/index.php?c=iniciarsesion&a=Inicio" class="btn btn-outline-secondary btn-sm fw-bold w-50 py-2 d-flex align-items-center justify-content-center">
                                     Cancelar
                                 </a>
                             </div>
@@ -59,7 +59,7 @@ unset(
                         <!-- PASO 2: INGRESAR CÓDIGO Y NUEVA CONTRASEÑA -->
                         <div class="alert alert-light border small py-2 px-3 mb-3">
                             Código enviado a: <strong><?= htmlspecialchars($correoGuard) ?></strong>
-                            <a href="/RUPE/index.php?c=recuperar&a=reiniciar" class="float-end text-decoration-none" style="color: #0f4264;">Cambiar correo</a>
+                            <a href="/RUPE2/index.php?c=recuperar&a=reiniciar" class="float-end text-decoration-none" style="color: #0f4264;">Cambiar correo</a>
                         </div>
 
                         <?php if ($codigoLocal !== ''): ?>
@@ -69,7 +69,7 @@ unset(
                             </div>
                         <?php endif; ?>
 
-                        <form id="formRestablecer" action="/RUPE/index.php?c=recuperar&a=restablecer" method="POST" novalidate>
+                        <form id="formRestablecer" action="/RUPE2/index.php?c=recuperar&a=restablecer" method="POST" novalidate>
                             <input type="hidden" name="correo" value="<?= htmlspecialchars($correoGuard) ?>">
 
                             <div class="mb-3">
@@ -118,7 +118,7 @@ unset(
                                 <button type="submit" class="btn btn-sm fw-bold text-dark w-50 py-2 shadow-sm" style="background-color: #75B0D7;">
                                     Restablecer
                                 </button>
-                                <a href="/RUPE/index.php?c=recuperar&a=reiniciar" class="btn btn-outline-secondary btn-sm fw-bold w-50 py-2 d-flex align-items-center justify-content-center">
+                                <a href="/RUPE2/index.php?c=recuperar&a=reiniciar" class="btn btn-outline-secondary btn-sm fw-bold w-50 py-2 d-flex align-items-center justify-content-center">
                                     Cancelar
                                 </a>
                             </div>
@@ -132,6 +132,12 @@ unset(
 </main>
 
 <script>
+    window.addEventListener("pageshow", function(event) {
+        if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+            window.location.replace("/RUPE2/index.php?c=iniciarsesion&a=Inicio");
+        }
+    });
+
     document.addEventListener("DOMContentLoaded", function() {
         const regexCorreo = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         const regexPass = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9\s])\S{8,}$/;
@@ -231,3 +237,4 @@ unset(
             });
         }
     });
+</script>
