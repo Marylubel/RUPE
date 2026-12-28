@@ -8,28 +8,24 @@ require_once __DIR__ . "/../../modelos/usuarios/mascotausu.php";
 
 class MascotausuControlador
 {
-    private $modelo;    
+    private Mascotausu $modelo; //se agrego el nombre del modelo para evitar que vsc lo marque
 
     public function __construct()
     {
-        $this->modelo = new Mascotausu();        
-    }
-
-    public function sinCache()
-    {
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Cache-Control: post-check=0, pre-check=0", false);
-        header("Pragma: no-cache");
-        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+        $this->modelo = new Mascotausu();
     }
 
     public function Inicio()
     {
+        //Evita que con el botón "Atrás" muestre datos tras cerrar sesión)
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-        $this->sinCache();
 
         $listaEspecies = $this->modelo->obtenerEspecies();
         $listaSexos    = $this->modelo->obtenerSexos();
@@ -49,11 +45,9 @@ class MascotausuControlador
     public function listar()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-        $this->sinCache();
-
         $misMascotas = $this->modelo->obtenerMascotasPorUsuario($_SESSION['id_usuario']);
 
         require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php";
@@ -64,7 +58,7 @@ class MascotausuControlador
     public function eliminar()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
         $id_mascota = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -74,15 +68,14 @@ class MascotausuControlador
                 'mensaje' => 'La mascota se elimino correctamente.',
                 'tipo' => 'warning'
             ];
-            
         } else {
             $_SESSION['aviso_modal'] = [
                 'titulo' => 'Error',
                 'mensaje' => 'No se elimino la mascota correctamente.',
                 'tipo' => 'warning'
-            ];            
+            ];
         }
-        header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
+        header("Location: /RUPE2/controladores/usuarios/mascotausu.php?accion=listar");
         exit();
     }
 
@@ -90,8 +83,6 @@ class MascotausuControlador
     {
         header('Content-Type: application/json; charset=utf-8');
         $action = $_GET['action'] ?? '';
-
-        $this->sinCache();
 
         if ($action === 'getRazas') {
             $id_especie = filter_input(INPUT_GET, 'id_especie', FILTER_VALIDATE_INT);
@@ -107,13 +98,13 @@ class MascotausuControlador
             $id_usuario = $_SESSION['id_usuario'] ?? null;
 
             if (!$id_usuario) {
-                header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+                header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
                 exit();
             }
             //valida si el archivo supera el tamaño permitido de 2MB
             if (empty($_POST) && empty($_FILES) && isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 0) {
                 $_SESSION['error_foto'] = "El tamaño del archivo supera el límite permitido de 2MB.";
-                header("Location: /RUPE/controladores/usuarios/mascotausu.php");
+                header("Location: /RUPE2/controladores/usuarios/mascotausu.php");
                 exit();
             }
 
@@ -127,17 +118,33 @@ class MascotausuControlador
             $color           = $_POST['color'] ?? '';
             $tamano          = $_POST['tamano'] ?? '';
             $peso_aprox      = (isset($_POST['peso_aprox']) && $_POST['peso_aprox'] !== '') ? (float)$_POST['peso_aprox'] : null;
-            $sena_particular = trim($_POST['sena_particular'] ?? '');
+            //$sena_particular = trim($_POST['sena_particular'] ?? '');
+            $sena_particular = mb_strtolower(trim($_POST['sena_particular'] ?? ''), 'UTF-8');
+            $sena_particular = preg_replace_callback(
+                '/(^\s*|[.!?]\s+)([a-záéíóúñü])/u',
+                fn($m) => $m[1] . mb_strtoupper($m[2], 'UTF-8'),
+                $sena_particular
+            );
 
-            $urlRetorno = $id_mascota 
-                ? "/RUPE/controladores/usuarios/mascotausu.php?id={$id_mascota}" 
-                : "/RUPE/controladores/usuarios/mascotausu.php";
+            $urlRetorno = $id_mascota
+                ? "/RUPE2/controladores/usuarios/mascotausu.php?id={$id_mascota}"
+                : "/RUPE2/controladores/usuarios/mascotausu.php";
 
-                // Validar los datos para el servidor y evitar inyecciones de código
+            // Validar los datos para el servidor y evitar inyecciones de código
             $coloresPermitidos = [
-                'negro', 'blanco', 'café / chocolate', 'miel / dorado / beige',
-                'gris / plata', 'rojizo / canela', 'negro con blanco', 'café con blanco',
-                'miel con blanco', 'negro con café (fuego)', 'atigrado', 'tricolor', 'manchado / pinto'
+                'negro',
+                'blanco',
+                'café / chocolate',
+                'miel / dorado / beige',
+                'gris / plata',
+                'rojizo / canela',
+                'negro con blanco',
+                'café con blanco',
+                'miel con blanco',
+                'negro con café (fuego)',
+                'atigrado',
+                'tricolor',
+                'manchado / pinto'
             ];
             $tamanosPermitidos = ['grande', 'mediano', 'pequeño'];
 
@@ -160,28 +167,27 @@ class MascotausuControlador
             if ($this->modelo->existeMascota($id_usuario, $nombre, $id_mascota)) {
                 $_SESSION['aviso_modal'] = [
                     'titulo' => 'Nombre duplicado',
-                    'mensaje' => "Ya tiene una mascota registrada con el nombre \"{$nombre}\". Ingrese un nombrre diferente.",
+                    'mensaje' => "Ya tiene una mascota registrada con el nombre \"{$nombre}\". Ingrese un nombre diferente.",
                     'tipo' => 'warning'
-                    ];
-                    header("Location: {$urlRetorno}");
-                    exit();
+                ];
+                header("Location: {$urlRetorno}");
+                exit();
             }
             //extrae palabras que contengan vocales
             preg_match_all('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{2,}/u', $sena_particular, $coincidencias);
             $palabrasValidas = array_filter($coincidencias[0] ?? [], function ($p) {
                 return preg_match('/[aeiouáéíóúü]/iu', $p);
             });
-            
+
             if (
                 $peso_aprox === false || $peso_aprox === null ||
-                $sena_particular === '' || mb_strlen($sena_particular, 'UTF-8') >250 ||
+                $sena_particular === '' || mb_strlen($sena_particular, 'UTF-8') > 250 ||
                 !preg_match('/^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s.,;:()\-]+$/u', $sena_particular) ||
                 preg_match('/[.,;:()-]{2,}/', $sena_particular) ||
                 preg_match('/([a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ])\1{2,}/iu', $sena_particular) || // Al menos un carácter alfanumérico
                 preg_match('/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]{19,}/u', $sena_particular) ||
                 count($palabrasValidas) < 2
-            )
-            {
+            ) {
                 $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Datos inválidos',
                     'mensaje' => 'Verifica el peso y las señas particulares (sin simbolos especiales).',
@@ -192,9 +198,9 @@ class MascotausuControlador
             }
 
             //prefijo dinamico unicamente para rutas de fotos
-            $prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+            $prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE2/') !== false) ? '/RUPE2' : '';
             $rutaWebFoto = "{$prefijoWeb}/assets/fotos/Mascota.jpg";
-            
+
             //conservar la foto vigente si está editando            
             $mascotaVigente = null;
             if ($id_mascota) {
@@ -206,10 +212,10 @@ class MascotausuControlador
             //Foto obligatoria cuando es registro nuevo
             $noFoto = !isset($_FILES['foto']) || $_FILES['foto']['error'] === UPLOAD_ERR_NO_FILE;
             if (!$id_mascota && $noFoto) {
-                $_SESSION['error_foto'] = "La foto de la mascota es obligatoria (JPG o PNG, máx. 2MB.";
+                $_SESSION['error_foto'] = "La foto de la mascota es obligatoria (JPG o PNG, máx. 2MB)";
                 header("Location: {$urlRetorno}");
                 exit();
-                }
+            }
             //Verificar si se realizo algun cambio en el formulario de mascota
             if ($id_mascota && $mascotaVigente) {
                 $sinCambios = (
@@ -229,13 +235,13 @@ class MascotausuControlador
                         'mensaje' => 'No se realizo ninguna modificación',
                         'tipo' => 'info'
                     ];
-                    header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
+                    header("Location: /RUPE2/controladores/usuarios/mascotausu.php?accion=listar");
                     exit();
                 }
             }
 
             //Validar y subir fotografía si se selecciona archivo
-            if (!$noFoto) {            
+            if (!$noFoto) {
                 if ($_FILES['foto']['error'] === UPLOAD_ERR_INI_SIZE || $_FILES['foto']['error'] === UPLOAD_ERR_FORM_SIZE) {
                     $_SESSION['error_foto'] = "La foto supera el tamaño máximo permitido de 2MB.";
                     header("Location: {$urlRetorno}");
@@ -258,21 +264,21 @@ class MascotausuControlador
                 }
                 $tipoReal = '';
                 if (function_exists('finfo_open')) {
-                $finfo    = finfo_open(FILEINFO_MIME_TYPE);
-                $tipoReal = finfo_file($finfo, $rutaTemporal);
-                finfo_close($finfo);
+                    $finfo    = finfo_open(FILEINFO_MIME_TYPE);
+                    $tipoReal = finfo_file($finfo, $rutaTemporal);
+                    finfo_close($finfo);
                 } else {
                     $infoImg  = @getimagesize($rutaTemporal);
                     $tipoReal = $infoImg['mime'] ?? '';
-                }                
+                }
 
                 $tiposPermitidos = [
                     'image/jpeg' => 'jpg',
-                    'image/png'  => 'png'                    
+                    'image/png'  => 'png'
                 ];
 
                 if (!array_key_exists($tipoReal, $tiposPermitidos)) {
-                    $_SESSION['error_foto'] = "No se aceptan archivos PDF, Word ni Excel. Solo imágenes JPG, PNG, GIF o WEBP.";
+                    $_SESSION['error_foto'] = "No se aceptan archivos PDF, Word ni Excel. Solo imágenes JPG, PNG.";
                     header("Location: {$urlRetorno}");
                     exit();
                 }
@@ -293,7 +299,7 @@ class MascotausuControlador
                     exit();
                 }
             }
-           
+
             //para modificar datos de la mascota
             if ($id_mascota) {
                 $resultado = $this->modelo->modificarMascota(
@@ -332,10 +338,10 @@ class MascotausuControlador
                     'mensaje' => $mensaje,
                     'tipo' => 'success'
                 ];
-                
-                header("Location: /RUPE/controladores/usuarios/mascotausu.php?accion=listar");
+
+                header("Location: /RUPE2/controladores/usuarios/mascotausu.php?accion=listar");
                 exit();
-            } else {                
+            } else {
                 $_SESSION['aviso_modal'] = [
                     'titulo' => 'Error',
                     'mensaje' => 'Error al procesar datos de la mascota.',
@@ -349,17 +355,17 @@ class MascotausuControlador
 }
 //proteccion para evitar doble ejecución si entra por el index
 if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
-    $controlador = new MascotausuControlador();
+    $controlador = new MascotausuControlador();    
 
-if (isset($_GET['action'])) {
-    $controlador->procesarAjax();
-} elseif (isset($_GET['accion']) && $_GET['accion'] === 'listar') {
-    $controlador->listar();
-} elseif (isset($_GET['accion']) && $_GET['accion'] === 'eliminar') {
-    $controlador->eliminar();
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $controlador->guardar();
-} else {
-    $controlador->Inicio();
-}
+    if (isset($_GET['action'])) {
+        $controlador->procesarAjax();
+    } elseif (isset($_GET['accion']) && $_GET['accion'] === 'listar') {
+        $controlador->listar();
+    } elseif (isset($_GET['accion']) && $_GET['accion'] === 'eliminar') {
+        $controlador->eliminar();
+    } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $controlador->guardar();
+    } else {
+        $controlador->Inicio();
+    }
 }
