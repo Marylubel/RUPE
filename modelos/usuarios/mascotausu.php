@@ -64,7 +64,7 @@ class Mascotausu
                 ':nombre' => $nombre
             ];
             if (!empty($id_mascota_excluir)) {
-                $sql .= "AND id_mascota != :id_mascota";
+                $sql .= " AND id_mascota != :id_mascota";
                 $params[':id_mascota'] = $id_mascota_excluir;
             }
             $stmt = $this->pdo->prepare($sql);
@@ -72,7 +72,7 @@ class Mascotausu
             $total = (int)$stmt->fetchColumn();
             return $total > 0;
         } catch (PDOException $e) {
-            error_log("Error existeMascota: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
             return false;
         }
     }
@@ -92,14 +92,15 @@ class Mascotausu
             if ($id_catalogo) {
                 return $id_catalogo;
             }
-            $perfijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+            $perfijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE2/') !== false) ? '/RUPE2' : '';
             $fotoDefault = $perfijoWeb . '/assets/fotos/Mascota.jpg';
 
-            $sqlInsert = "INSERT INTO catalogos (id_razas, foto) VALUES (:id_raza, :foto')";
+            $sqlInsert = "INSERT INTO catalogos (id_razas, foto) VALUES (:id_raza, :foto)";
             $stmtInsert = $this->pdo->prepare($sqlInsert);
-            $stmtInsert->execute([':id_raza' => $id_raza, 'foto' => $fotoDefault]);
+            $stmtInsert->execute([':id_raza' => $id_raza, ':foto' => $fotoDefault]);
             return $this->pdo->lastInsertId();
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
             return null;
         }
     }
@@ -114,10 +115,10 @@ class Mascotausu
         try {
             $sql = "INSERT INTO mascotas (
                         id_catalogos, id_usuario, id_sexos, nombre, edad, 
-                        color, foto, sena_particular, tamano, peso_aprox
+                        color, foto, sena_particular, tamano, peso_aprox, estatus
                     ) VALUES (
                         :id_catalogos, :id_usuario, :id_sexos, :nombre, :edad, 
-                        :color, :foto, :sena_particular, :tamano, :peso_aprox
+                        :color, :foto, :sena_particular, :tamano, :peso_aprox, 1
                     )";
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([
@@ -133,7 +134,7 @@ class Mascotausu
                 ':peso_aprox'      => $peso_aprox
             ]);
         } catch (PDOException $e) {
-            error_log("Error al registrar la mascota: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
             return false;
         }
     }
@@ -211,7 +212,7 @@ class Mascotausu
                 ':id_usuario'      => $id_usuario
             ]);
         } catch (PDOException $e) {
-            error_log("Error al modificar la mascota: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
             return false;
         }
     }
@@ -226,6 +227,7 @@ class Mascotausu
                 ':id_usuario' => $id_usuario
                 ]);
         } catch (PDOException $e){
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
             return false;
         }
     }
