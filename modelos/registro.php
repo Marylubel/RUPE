@@ -55,8 +55,9 @@ class Registro
             return $ok ? 'ok' : 'error';
             
         } catch (PDOException $e) {
-            //Registro de errores en un archivo de log
-            error_log("Error al registrar el usuario: " . $e->getMessage());
+            //Registro de errores en un archivo de logs evitando con ello riesgos de seguridad
+            //evita se vean nombre de tablas, columnas o errores internos de MySQL
+            error_log("[" . date('Y-m-d H:i:s') . "] [REGISTRO USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return 'error';            
         }
     }
@@ -75,3 +76,4 @@ class Registro
         
     }
 }
+

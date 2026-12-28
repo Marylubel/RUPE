@@ -35,6 +35,7 @@ class Recuperar
                 ':id'     => $id_usuario
             ]);
         } catch (PDOException $e) {
+             error_log("[" . date('Y-m-d H:i:s') . "] [RECUPERAR CONTRASENA] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
         }
     }
@@ -75,6 +76,7 @@ class Recuperar
                 ':id'         => $id_usuario
             ]);
         } catch (PDOException $e) {
+             error_log("[" . date('Y-m-d H:i:s') . "] [RECUPERAR CONTRASENA] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
         }
     }
