@@ -11,7 +11,7 @@
     <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/headers/">    
 
     <!-- Bootstrap core CSS -->
-<link href="/RUPE/assets/css/bootstrap.min.css" rel="stylesheet">
+<link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
       .bd-placeholder-img {
@@ -31,8 +31,8 @@
 
     
     <!-- Custom styles for this template -->
-    <link href="/RUPE/assets/css/headers.css" rel="stylesheet">
-    <link rel="stylesheet" href="/RUPE/assets/bootstrap-icons/bootstrap-icons.min.css">
+    <link href="/RUPE2/assets/css/headers.css" rel="stylesheet">
+    <link rel="stylesheet" href="/RUPE2/assets/bootstrap-icons/bootstrap-icons.min.css">
 
   </head>
   <body>
@@ -42,16 +42,16 @@
 
   <div class="w-100 fixed-top shadow-sm" style="background-color: #387BA7;">
     <header class="d-flex flex-wrap justify-content-center py-2 mb-2 border-bottom">
-      <a href="/RUPE/index.php?c=perfiladministrador&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">        
+      <a href="/RUPE2/index.php?c=perfiladministrador&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">        
         <span class="fs-1 ms-3 display-5 fw-bold text-white">RUPE</span>
       </a>
 
       <ul class="nav nav-pills">        
-        <li class="nav-item"><a href="/RUPE/index.php?c=perfiladministrador&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
+        <li class="nav-item"><a href="/RUPE2/index.php?c=perfiladministrador&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
         <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Catálogo Mascotas</a></li>
         <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Control Usuarios</a></li>
         <li class="nav-item"><a href="#" class="nav-link text-white" style="font-size: 1.5rem;">Auditoría</a></li>
-        <li class="nav-item"><a href="/RUPE/index.php?c=cerrarsesion&a=Inicio" class="nav-link text-white" 
+        <li class="nav-item"><a href="/index.php?c=cerrarsesion&a=Inicio" class="nav-link text-white" 
         onclick="return confirm('¿Seguro de cerrar sesión?');" style="font-size: 1.5rem;">Cerrar Sesión</a></li>
       </ul>
     </header>

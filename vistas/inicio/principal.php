@@ -1,7 +1,7 @@
     
 <style>
   .fondo-perro {
-    background-image: url('/RUPE/assets/imagenes/perro1.jpeg'); 
+    background-image: url('/RUPE2/assets/imagenes/perro1.jpg'); 
     background-size: cover;      /* La imagen cubre toda la sección */
     background-position: center;   /* Centrar imagen */
     background-repeat: no-repeat;  /* Evita que se duplique la imagen */
@@ -16,8 +16,8 @@
         <h1 class="display-1 fw-bold text-shadow">RUPE</h1>
         <p class="lead text-white fw-bold fs-4">REGISTRO ÚNICO DE PERROS EXTRAVIADOS</p>
         <p class="mt-4">
-          <a href="index.php?c=iniciarsesion" class="btn btn-lg px-4 me-2 fw-bold shadow" style="background-color: #75B0D7;">Iniciar Sesión</a>
-          <a href="index.php?c=registro" class="btn btn-lg px-4 me-2 fw-bold shadow" style="background-color: #75B0D7;">Registrarse</a>
+          <a href="/RUPE2/index.php?c=iniciarsesion" class="btn btn-lg px-4 me-2 fw-bold shadow" style="background-color: #75B0D7;">Iniciar Sesión</a>
+          <a href="/RUPE2/index.php?c=registro" class="btn btn-lg px-4 me-2 fw-bold shadow" style="background-color: #75B0D7;">Registrarse</a>
         </p>
       </div>
     </div>
@@ -43,7 +43,7 @@
         <!-- Tarjeta con información del funcionamiento del sistema en caso de perder una mascota -->
         <div class="col">
           <div class="card shadow-sm h-100 border-0">
-            <img src="assets/imagenes/Sebusca.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota extraviada" style="height: 225px; object-fit: cover; width: 100%;">
+            <img src="/RUPE2/assets/imagenes/Sebusca.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota extraviada" style="height: 225px; object-fit: cover; width: 100%;">
             <div class="card-body d-flex flex-column justify-content-between p-4">
               <div>
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Se extravió tu mascota?</p>    
@@ -54,7 +54,7 @@
                 </p>
               </div>
               <div class="mt-4">
-                <a href="/RUPE/index.php?c=reporteinvitado&a=Inicio" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #f72020;">Levantar Reporte de Extravío sin cuenta</a>
+                <a href="/RUPE2/index.php?c=reporteinvitado&a=Inicio" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #f72020;">Levantar Reporte de Extravío sin cuenta</a>
               </div>
             </div>
           </div>
@@ -63,7 +63,7 @@
         <!-- Tarjeta con información de que hacer en caso de querer encontrar una mascota -->
         <div class="col">
           <div class="card shadow-sm h-100 border-0">            
-            <img src="assets/imagenes/localizados.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota localizada" style="height: 225px; object-fit: cover; width: 100%;">
+            <img src="/RUPE2/assets/imagenes/localizados.jpg" class="card-img-top mx-auto mt-3 rounded px-3" alt="Mascota localizada" style="height: 225px; object-fit: cover; width: 100%;">
             <div class="card-body d-flex flex-column justify-content-between p-4">
               <div>
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Quieres saber si alguien ha visto a tu mascota?</p>    
@@ -73,7 +73,7 @@
                   Ingresa con el botón <strong>"Registro de Avistamientos/Localizadas"</strong>
                 </p>
               </div>
-              <a href="/RUPE/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Registro de Avistamientos/Localizadas</a>
+              <a href="/RUPE2/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Registro de Avistamientos/Localizadas</a>
             </div>
           </div>
         </div>   

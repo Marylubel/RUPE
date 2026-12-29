@@ -1,7 +1,7 @@
-<?php $urlRegreso = !empty($_SESSION['id_usuario']) ? '/RUPE/index.php?c=perfilusuario&a=Inicio' : '/RUPE/index.php'; ?>
+<?php $urlRegreso = !empty($_SESSION['id_usuario']) ? '/RUPE2/index.php?c=perfilusuario&a=Inicio' : '/RUPE2/index.php'; ?>
 
-<main class="container py-3 mt-0">
-    <section class="pt-3">
+<main class="container py-3" style="margin-top: 85px;">
+    <section class="pt-2">
         <div class="col-lg-8 mx-auto">
 
             <?php if (empty($reporte)): ?>
@@ -25,10 +25,10 @@
                 $folioFormateado = "RUPE-" . str_pad($reporte['id_reporte'], 4, '0', STR_PAD_LEFT);
 
                 // Normaliza rutas eliminando /RUPE/ si quedó guardado así desde localhost
-                $rutaRep  = !empty($reporte['foto_reporte']) ? '/' . ltrim(str_replace('/RUPE/', '/', $reporte['foto_reporte']), '/') : '';
-                $rutaMasc = !empty($reporte['foto_mascota']) ? '/' . ltrim(str_replace('/RUPE/', '/', $reporte['foto_mascota']), '/') : '';
+                $rutaRep  = !empty($reporte['foto_reporte']) ? '/RUPE2/' . ltrim(str_replace(['/RUPE2/', '/RUPE/'], '/', $reporte['foto_reporte']), '/') : '';
+                $rutaMasc = !empty($reporte['foto_mascota']) ? '/RUPE2/' . ltrim(str_replace(['/RUPE2/', '/RUPE/'], '/', $reporte['foto_mascota']), '/') : '';
 
-                $fotoMascota = $rutaRep !== '' ? $rutaRep : ($rutaMasc !== '' ? $rutaMasc : '/assets/fotos/Mascota.jpg');
+                $fotoMascota = $rutaRep !== '' ? $rutaRep : ($rutaMasc !== '' ? $rutaMasc : '/RUPE2/assets/fotos/Mascota.jpg');
 
                 $old = $_SESSION['form_localizacion_old'] ?? [];
                 unset($_SESSION['form_localizacion_old']);
@@ -47,7 +47,7 @@
                         <div class="row align-items-center g-3">
                             <div class="col-4 col-sm-3 text-center">
                                 <img src="<?= htmlspecialchars($fotoMascota) ?>"
-                                    onerror="this.onerror=null; this.src='/assets/fotos/Mascota.jpg'" ;
+                                    onerror="this.onerror=null; this.src='/RUPE2/assets/fotos/Mascota.jpg';"
                                     alt="<?= htmlspecialchars($reporte['nombre_mascota']) ?>"
                                     class="img-fluid rounded border shadow-sm"
                                     style="height: 120px; width: 120px; object-fit: cover;">
@@ -72,7 +72,7 @@
                         <h5 class="fw-bold mb-0" style="color: #0f4264;">Reportar Ubicación de la Mascota</h5>
                     </div>
                     <div class="card-body p-4">
-                        <form id="form-localizacion-qr" action="/RUPE/controladores/localizacion.php" method="POST" enctype="multipart/form-data">
+                        <form id="form-localizacion-qr" action="/RUPE2/controladores/localizacion.php" method="POST" enctype="multipart/form-data">
                             <input type="hidden" name="id_reporte_padre" value="<?= $reporte['id_reporte'] ?>">
 
                             <!-- Tipo de reporte -->
@@ -164,7 +164,7 @@
                                 <button type="submit" id="btnEnviarLocalizacion" class="btn btn-sm fw-bold text-dark w-50 d-flex align-items-center justify-content-center" style="background-color: #75b0d7;">
                                     Enviar Reporte de Avistamiento
                                 </button>
-                                <a href="/RUPE/index.php" class="btn btn-outline-secondary btn-sm fw-bold w-50 d-flex align-items-center justify-content-center">
+                                <a href="/RUPE2/index.php" class="btn btn-outline-secondary btn-sm fw-bold w-50 d-flex align-items-center justify-content-center">
                                     Cancelar
                                 </a>
                             </div>
@@ -181,8 +181,6 @@
         const bloque = document.getElementById('bloque-contacto-resguardo');
         const inpNombre = document.getElementById('nombre_invitado');
         const inpTelefono = document.getElementById('telefono_invitado');
-        const errNombre = document.getElementById('error_nombre_invitado');
-        const errTelefono = document.getElementById('error_telefono_invitado');
         const btnEnviar = document.getElementById('btnEnviarLocalizacion');
 
         if (!radioSi || !bloque || !inpNombre || !inpTelefono) return;
@@ -200,12 +198,9 @@
             inpTelefono.value = '';
             inpNombre.classList.remove('is-invalid');
             inpTelefono.classList.remove('is-invalid');
-            if (errNombre) errNombre.style.display = 'none';
-            if (errTelefono) errTelefono.style.display = 'none';
             if (btnEnviar) btnEnviar.textContent = 'Enviar Reporte de Avistamiento';
         }
     }
-
 
     function seleccionarEvidencia(inputActivo, idOtroInput) {
         const otroInput = document.getElementById(idOtroInput);
@@ -442,60 +437,6 @@
             return true;
         }
 
-        function validarTelefonoLocalizacion(esBlur = false) {
-            if (!inpTelefono || !radioSi || !radioSi.checked) return true;
-
-            const telVal = inpTelefono.value.replace(/[^0-9]/g, '');
-            inpTelefono.value = telVal;
-
-            if (telVal === '') {
-                if (esBlur) {
-                    inpTelefono.classList.add('is-invalid');
-                    if (errTelefono) {
-                        errTelefono.textContent = 'El teléfono de contacto es obligatorio al tenerla en resguardo.';
-                        errTelefono.style.display = 'block';
-                    }
-                    return false;
-                }
-                inpTelefono.classList.remove('is-invalid');
-                if (errTelefono) errTelefono.style.display = 'none';
-                return false;
-            }
-
-            if (telVal.length < 10) {
-                if (esBlur) {
-                    inpTelefono.classList.add('is-invalid');
-                    if (errTelefono) {
-                        errTelefono.textContent = 'El teléfono debe tener exactamente 10 dígitos.';
-                        errTelefono.style.display = 'block';
-                    }
-                    return false;
-                }
-                inpTelefono.classList.remove('is-invalid');
-                if (errTelefono) errTelefono.style.display = 'none';
-                return false;
-            }
-
-            if (/^(\d)\1{9}$/.test(telVal)) {
-                inpTelefono.classList.add('is-invalid');
-                if (errTelefono) {
-                    errTelefono.textContent = 'Ingresa un número de teléfono real (no repitas el mismo dígito).';
-                    errTelefono.style.display = 'block';
-                }
-                return false;
-            }
-
-            inpTelefono.classList.remove('is-invalid');
-            if (errTelefono) errTelefono.style.display = 'none';
-            return true;
-        }
-
-        if (inpTelefono) {
-            inpTelefono.addEventListener('input', () => validarTelefonoLocalizacion(false));
-            inpTelefono.addEventListener('blur', () => validarTelefonoLocalizacion(true));
-        }
-
-
         if (inpCalle) {
             inpCalle.addEventListener('input', () => validarCalleLocalizacion(false));
             inpCalle.addEventListener('blur', () => validarCalleLocalizacion(true));
@@ -507,18 +448,29 @@
         }
 
         // Validación completa al enviar el formulario
-        // Validación completa al enviar el formulario
         const formLoc = document.getElementById('form-localizacion-qr');
         if (formLoc) {
             formLoc.addEventListener('submit', function(e) {
                 const calleOk = validarCalleLocalizacion(true);
                 const nombreOk = validarNombreLocalizacion(true);
-                const telOk = validarTelefonoLocalizacion(true);
-                const comentOk = typeof validarComentariosLocalizacion === 'function'
-                    ? validarComentariosLocalizacion(true)
-                    : true;
+                let telOk = true;
 
-                if (!calleOk || !nombreOk || !telOk || !comentOk) {
+                if (radioSi && radioSi.checked && inpTelefono) {
+                    const telVal = inpTelefono.value.replace(/[^0-9]/g, '');
+                    if (telVal.length !== 10 || /^(\d)\1{9}$/.test(telVal)) {
+                        inpTelefono.classList.add('is-invalid');
+                        if (errTelefono) {
+                            errTelefono.textContent = 'Ingresa un teléfono válido de 10 dígitos (sin repetir el mismo número).';
+                            errTelefono.style.display = 'block';
+                        }
+                        telOk = false;
+                    } else {
+                        inpTelefono.classList.remove('is-invalid');
+                        if (errTelefono) errTelefono.style.display = 'none';
+                    }
+                }
+
+                if (!calleOk || !nombreOk || !telOk) {
                     e.preventDefault();
                     const primerInvalido = formLoc.querySelector('.is-invalid');
                     if (primerInvalido) primerInvalido.focus();

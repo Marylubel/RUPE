@@ -10,8 +10,8 @@
         
 
     <!-- Bootstrap core CSS -->
-<link href="/RUPE/assets/css/bootstrap.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/RUPE/assets/bootstrap-icons/bootstrap-icons.min.css">
+<link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/RUPE2/assets/bootstrap-icons/bootstrap-icons.min.css">
 
 
     <style>
@@ -47,8 +47,8 @@
             <ul class="list-unstyled">
             <li><a href="?c=registro" class="text-white">Registrar usuario</a></li>
             <li><a href="?c=iniciarsesion" class="text-white">Iniciar sesión</a></li>
-            <li><a href="/RUPE/index.php?c=localizacion&a=muro" class="text-white">Mascotas Localizadas</a></li>
-            <li><a href="/RUPE/index.php?c=reporteinvitado&a=Inicio" class="text-white">Reporte de extravío</a></li>
+            <li><a href="/RUPE2/index.php?c=localizacion&a=muro" class="text-white">Mascotas Localizadas</a></li>
+            <li><a href="/RUPE2/index.php?c=reporteinvitado&a=Inicio" class="text-white">Reporte de extravío</a></li>
             </ul>
         </div>
       </div>
@@ -56,7 +56,7 @@
   </div>
   <div class="navbar navbar-dark shadow-sm" style="background-color: #387BA7;">
     <div class="container-fluid">       
-      <a href="index.php" class="navbar-brand d-flex align-items-center">
+      <a href="/RUPE2/index.php" class="navbar-brand d-flex align-items-center">
         <strong class="fs-6 text-white">RUPE: Te facilita levantar reporte de extravío, dar seguimiento y reencontrarte con tu mascota de forma segura.</strong>   
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarHeader" aria-controls="navbarHeader" aria-expanded="false" aria-label="Toggle navigation">

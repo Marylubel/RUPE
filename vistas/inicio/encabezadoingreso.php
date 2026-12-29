@@ -12,8 +12,8 @@
   <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/headers/">
 
   <!-- Bootstrap core CSS -->
-  <link href="/RUPE/assets/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="/RUPE/assets/bootstrap-icons/bootstrap-icons.min.css">
+  <link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/RUPE2/assets/bootstrap-icons/bootstrap-icons.min.css">
 
 
   <style>
@@ -56,7 +56,7 @@
   </style>
 
   <!-- Custom styles for this template -->
-  <link href="/RUPE/assets/css/headers.css" rel="stylesheet">
+  <link href="/RUPE2/assets/css/headers.css" rel="stylesheet">
 </head>
 
 <body>
@@ -66,16 +66,16 @@
 
     <div class="w-100 fixed-top shadow-sm" style="background-color: #387BA7;">
       <header class="d-flex flex-wrap justify-content-center py-2 mb-2 border-bottom">
-        <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">
+        <a href="/index.php?c=perfilusuario&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">
           <span class="fs-1 ms-3 display-5 fw-bold text-white">RUPE</span>
         </a>
 
         <ul class="nav nav-pills">
-          <li class="nav-item"><a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
-          <li class="nav-item"><a href="/RUPE/controladores/usuarios/reportesusu.php?accion=listar" class="nav-link text-white" style="font-size: 1.5rem;">Reportes</a></li>
-          <li class="nav-item"><a href="/RUPE/controladores/usuarios/localizadosusu.php" class="nav-link text-white" style="font-size: 1.5rem;">Localizadas</a></li>
+          <li class="nav-item"><a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="nav-link text-white" style="font-size: 1.5rem;">Perfil</a></li>
+          <li class="nav-item"><a href="/RUPE2/controladores/usuarios/reportesusu.php?accion=listar" class="nav-link text-white" style="font-size: 1.5rem;">Reportes</a></li>
+          <li class="nav-item"><a href="/RUPE2/index.php?c=localizacion&a=muro" class="nav-link text-white" style="font-size: 1.5rem;">Localizadas</a></li>
           <li class="nav-item">
-    <a href="/RUPE/index.php?c=cerrarsesion&a=Inicio"
+    <a href="/RUPE2/index.php?c=cerrarsesion&a=Inicio"
        class="nav-link text-white"
        data-bs-toggle="modal"
        data-bs-target="#modalCerrarSesion"
