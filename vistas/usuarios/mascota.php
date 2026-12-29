@@ -1,9 +1,6 @@
 <title>Registro de Mascota</title>
 
 <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/checkout/">
-
-
-
 <!-- Bootstrap core CSS -->
 <link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
 
@@ -163,7 +160,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label for="color" class="form-label fw-semibold">Color<span class="text-danger">*</span></label>
                             <?php
                             $colores = [
@@ -232,7 +229,7 @@
                             </div>
                             <div id="contador-senas" class="form-text ms-auto">0 / 250 caracteres</div>
                         </div>
-                    </div>                    
+                    </div>
 
                     <!-- Alerta superior para campos faltantes -->
                     <div id="alertaCamposFaltantes" class="alert alert-danger d-none mt-3" role="alert">
@@ -250,28 +247,28 @@
                 </div>
             </form>
             <!-- Confirmación antes de Guardar Mascota -->
-                    <div class="modal fade" id="modalConfirmarMascota" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered modal-sm">
-                            <div class="modal-content border-0 shadow">
-                                <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
-                                    <h6 class="modal-title fw-bold mb-0"><?= !empty($mascota['id_mascota']) ? 'Confirmar modificación' : 'Confirmar registro' ?>
-                                    </h6>
-                                    <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                                </div>
-                                <div class="modal-body text-center py-3 px-3">
-                                    <p class="fs-6 mb-0 text-dark"><?= !empty($mascota['id_mascota'])
-                                                                        ? '¿Deseas guardar los cambios realizados?'
-                                                                        : '¿Confirma el registro de su mascota?' ?></p>
-                                </div>
-                                <div class="modal-footer justify-content-center border-0 pb-3 gap-2">
-                                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                                    <button type="button" id="btnConfirmarEnvioMascota" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
-                                        Sí, guardar
-                                    </button>
-                                </div>
-                            </div>
+            <div class="modal fade" id="modalConfirmarMascota" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header py-2 text-white" style="background-color: #387BA7;">
+                            <h6 class="modal-title fw-bold mb-0"><?= !empty($mascota['id_mascota']) ? 'Confirmar modificación' : 'Confirmar registro' ?>
+                            </h6>
+                            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body text-center py-3 px-3">
+                            <p class="fs-6 mb-0 text-dark"><?= !empty($mascota['id_mascota'])
+                                                                ? '¿Deseas guardar los cambios realizados?'
+                                                                : '¿Confirma el registro de su mascota?' ?></p>
+                        </div>
+                        <div class="modal-footer justify-content-center border-0 pb-3 gap-2">
+                            <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" id="btnConfirmarEnvioMascota" class="btn btn-sm px-3 fw-bold text-white" style="background-color: #387BA7;">
+                                Sí, guardar
+                            </button>
                         </div>
                     </div>
+                </div>
+            </div>
         </main>
     </div>
 </body>
