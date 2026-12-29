@@ -1,5 +1,5 @@
 <?php
-$prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+$prefijoWeb = (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/RUPE2/') !== false) ? '/RUPE2' : '';
 $fotoDefaultMascota = $prefijoWeb . '/assets/fotos/Mascota.jpg';
 ?>
 <main class="container py-4 mt-5">
@@ -9,10 +9,10 @@ $fotoDefaultMascota = $prefijoWeb . '/assets/fotos/Mascota.jpg';
             <p class="text-muted mb-0">Consulta, actualiza los datos o agrega una nueva mascota a tu perfil.</p>
         </div>
         <div>
-            <a href="/RUPE/controladores/usuarios/mascotausu.php" class="btn fw-bold shadow-sm me-2" style="background-color: #75b0d7;">
+            <a href="/RUPE2/controladores/usuarios/mascotausu.php" class="btn fw-bold shadow-sm me-2" style="background-color: #75b0d7;">
                 + Registrar Mascota
             </a>
-            <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">
+            <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">
                 Regresar
             </a>
         </div>
@@ -22,7 +22,7 @@ $fotoDefaultMascota = $prefijoWeb . '/assets/fotos/Mascota.jpg';
         <div class="alert alert-info text-center py-5 shadow-sm rounded-3">
             <h4 class="fw-bold">Aún no tienes mascotas registradas</h4>
             <p class="mb-3">Registra a tus mascotas para mantener su ficha de identificación lista en caso de extravío.</p>
-            <a href="/RUPE/controladores/usuarios/mascotausu.php" class="btn btn-primary btn-lg fw-bold">Registrar mi primera mascota</a>
+            <a href="/RUPE2/controladores/usuarios/mascotausu.php" class="btn btn-primary btn-lg fw-bold">Registrar mi primera mascota</a>
         </div>
     <?php else: ?>
 
@@ -30,10 +30,10 @@ $fotoDefaultMascota = $prefijoWeb . '/assets/fotos/Mascota.jpg';
             <?php foreach ($misMascotas as $m): ?>
                 <?php
                 $fotoMasc = !empty($m['foto']) ? $m['foto'] : $fotoDefaultMascota;
-                if ($prefijoWeb !== '' && strpos($fotoMasc, '/RUPE/') !== 0) {
+                if ($prefijoWeb !== '' && strpos($fotoMasc, '/RUPE2/') !== 0) {
                     $fotoMasc = $prefijoWeb . '/' . ltrim($fotoMasc, '/');
-                } elseif ($prefijoWeb === '' && strpos($fotoMasc, '/RUPE/') === 0) {
-                    $fotoMasc = str_replace('/RUPE/', '/', $fotoMasc);
+                } elseif ($prefijoWeb === '' && strpos($fotoMasc, '/RUPE2/') === 0) {
+                    $fotoMasc = str_replace('/RUPE2/', '/', $fotoMasc);
                 }
                 ?>
                 <div class="col">
@@ -71,12 +71,12 @@ $fotoDefaultMascota = $prefijoWeb . '/assets/fotos/Mascota.jpg';
 
                         <div class="card-footer bg-white border-top-0 pb-3 pt-0 d-flex gap-2">
                             <!-- Abre la misma vista mascota.php precargada con los datos de esta mascota -->
-                            <a href="/RUPE/controladores/usuarios/mascotausu.php?id=<?= $m['id_mascota'] ?>"
+                            <a href="/RUPE2/controladores/usuarios/mascotausu.php?id=<?= $m['id_mascota'] ?>"
                                 class="btn btn-outline-primary btn-sm w-50 fw-bold">
                                 Editar
                             </a>
                             <a href="#"
-                                data-url="/RUPE/controladores/usuarios/mascotausu.php?accion=eliminar&id=<?= $m['id_mascota'] ?>"
+                                data-url="/RUPE2/controladores/usuarios/mascotausu.php?accion=eliminar&id=<?= $m['id_mascota'] ?>"
                                 class="btn btn-outline-danger btn-sm w-50 fw-bold"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalEliminarMascota"

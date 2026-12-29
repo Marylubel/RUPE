@@ -4,12 +4,12 @@ if (empty($reporte)) {
     return;
 }
 $folioFormateado = "RUPE-" . str_pad($reporte['id_reporte'], 4, '0', STR_PAD_LEFT);
-$fotoMostrar = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE/assets/fotos/Mascota.jpg');
+$fotoMostrar = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE2/assets/fotos/Mascota.jpg');
 
 // Construimos la URL destino del QR
 $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-$urlQR = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
+$urlQR = "{$protocolo}://{$host}/RUPE2/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
 
 // Si existe archivo PNG físico en uploads/qr/, lo usamos; si no, generamos Data URI limpio con chillerlan/php-qrcode
 if (!empty($reporte['codigo_qr']) && str_ends_with($reporte['codigo_qr'], '.png') && file_exists($_SERVER['DOCUMENT_ROOT'] . $reporte['codigo_qr'])) {
@@ -28,13 +28,13 @@ if (!empty($reporte['codigo_qr']) && str_ends_with($reporte['codigo_qr'], '.png'
                 <p class="mb-0 small">Guarde su folio para seguimiento. Descargue o imprima el cartel con código QR en una hoja tamaño carta.</p>
             </div>
             <div class="mt-2 mt-md-0 d-flex gap-2">
-                <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=pdf&folio=<?= $reporte['id_reporte'] ?>" class="btn btn-danger fw-bold shadow-sm">
+                <a href="/RUPE2/controladores/usuarios/reportesusu.php?accion=pdf&folio=<?= $reporte['id_reporte'] ?>" class="btn btn-danger fw-bold shadow-sm">
                     Descargar PDF
                 </a>
                 <button type="button" onclick="window.print()" class="btn btn-outline-dark fw-bold">
                     Imprimir
                 </button>
-                <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-secondary fw-bold">
+                <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="btn btn-secondary fw-bold">
                     Ir a mi Perfil
                 </a>
             </div>
@@ -137,7 +137,7 @@ if (!empty($reporte['codigo_qr']) && str_ends_with($reporte['codigo_qr'], '.png'
                 orientation: 'portrait'
             }
         };
-        html2pdf().set(opciones).from(elemento).save();
+        //html2pdf().set(opciones).from(elemento).save();
     }
 </script>
 

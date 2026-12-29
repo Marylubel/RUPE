@@ -20,7 +20,7 @@ unset(
 
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-4">
-                    <form id="formCambiarContrasena" action="/RUPE/index.php?c=cuentasusu&a=guardarContrasena" method="POST" novalidate>
+                    <form id="formCambiarContrasena" action="/RUPE2/index.php?c=cuentasusu&a=guardarContrasena" method="POST" novalidate>
 
                         <div class="mb-3">
                             <label for="contrasena_actual" class="form-label fw-semibold">Contraseña actual</label>
@@ -54,8 +54,8 @@ unset(
 
                         <?php
                         $urlPerfil = (!empty($_SESSION['id_roles']) && ($_SESSION['id_roles'] == 1 || $_SESSION['id_roles'] === 'administrador'))
-                            ? '/RUPE/index.php?c=perfiladministrador&a=Inicio'
-                            : '/RUPE/index.php?c=perfilusuario&a=Inicio';
+                            ? '/RUPE2/index.php?c=perfiladministrador&a=Inicio'
+                            : '/RUPE2/index.php?c=perfilusuario&a=Inicio';
                         ?>
                         <div class="d-flex flex-nowrap gap-2">
                             <button type="submit" class="btn btn-sm fw-bold text-dark w-50 d-flex align-items-center justify-content-center shadow-sm" style="background-color: #75B0D7;">
@@ -176,7 +176,7 @@ unset(
             datos.append('contrasena_actual', actualInput.value);
 
             try {
-                const res  = await fetch('/RUPE/index.php?c=cuentasusu&a=verificarActual', {
+                const res  = await fetch('/RUPE2/index.php?c=cuentasusu&a=verificarActual', {
                     method: 'POST',
                     body: datos
                 });
@@ -197,14 +197,25 @@ unset(
                 return false;
             }
         }
+        let temporizadorVerif = null;
 
         actualInput.addEventListener('input', () => {
             actualVerificadaOk = false;
-            validarActual(false);
+            clearTimeout(temporizadorVerif);
+            limpiarError(actualInput, errActual);
+
             if (nuevaInput.value !== '') validarNueva(false);
+
+            //solo verifica automaticamente cuando ya escribio al menos 8 caracteres
+            if (actualInput.value.length >= 8) {
+                temporizadorVerif = setTimeout(() => {
+                    verificarActualEnServidor();
+                }, 600);                
+            }                
         });
 
         actualInput.addEventListener('blur', () => {
+            clearTimeout(temporizadorVerif);
             verificarActualEnServidor();
         });
 

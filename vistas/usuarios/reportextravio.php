@@ -10,11 +10,11 @@
                 <div class="alert alert-warning text-center p-5 shadow-sm rounded-3">
                     <h4 class="fw-bold">No tienes mascotas registradas en tu perfil</h4>
                     <p class="mb-3">Para generar un reporte de extravío primero debes registrar los datos y fotografía de tu mascota.</p>
-                    <a href="/RUPE/controladores/usuarios/mascotausu.php" class="btn btn-primary fw-bold me-2">+ Registrar Mascota</a>
-                    <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">Regresar</a>
+                    <a href="/RUPE2/controladores/usuarios/mascotausu.php" class="btn btn-primary fw-bold me-2">+ Registrar Mascota</a>
+                    <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">Regresar</a>
                 </div>
             <?php else: ?>
-                <form action="/RUPE/controladores/usuarios/reportesusu.php" method="POST" enctype="multipart/form-data" autocomplete="off" id="form-reporte" class="needs-validation" novalidate>
+                <form action="/RUPE2/controladores/usuarios/reportesusu.php" method="POST" enctype="multipart/form-data" autocomplete="off" id="form-reporte" class="needs-validation" novalidate>
                     <?php if (!empty($reporte)): ?>
                         <input type="hidden" name="id_reporte" value="<?= $reporte['id_reporte'] ?>">
                         <input type="hidden" name="foto_actual" value="<?= htmlspecialchars($reporte['foto'] ?? '') ?>">
@@ -43,7 +43,7 @@
                                                 data-color="<?= htmlspecialchars($m['color'] ?? 'No especificado') ?>"
                                                 data-tamano="<?= htmlspecialchars($m['tamano'] ?? 'No especificado') ?>"
                                                 data-senas="<?= htmlspecialchars($m['sena_particular'] ?? 'Sin señas registradas') ?>"
-                                                data-foto="<?= htmlspecialchars(!empty($m['foto']) ? $m['foto'] : '/RUPE/assets/fotos/Mascota.jpg') ?>">
+                                                data-foto="<?= htmlspecialchars(!empty($m['foto']) ? $m['foto'] : '/RUPE2/assets/fotos/Mascota.jpg') ?>">
                                                 <?= htmlspecialchars($m['nombre'] ?: 'Mascota #' . $m['id_mascota']) ?> (<?= htmlspecialchars($m['nom_especie'] ?? 'Mascota') ?>)
                                             </option>
                                         <?php endforeach; ?>
@@ -53,7 +53,7 @@
                                 </div>
                                 <div class="col-md-6 text-md-end">
                                     <span class="text-muted small">¿Falta actualizar algún dato o foto de tu mascota?</span><br>
-                                    <a href="/RUPE/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-outline-secondary btn-sm mt-1">Ir a Mis Mascotas</a>
+                                    <a href="/RUPE2/controladores/usuarios/mascotausu.php?accion=listar" class="btn btn-outline-secondary btn-sm mt-1">Ir a Mis Mascotas</a>
                                 </div>
                             </div>
 
@@ -61,8 +61,8 @@
                             <div id="ficha-mascota-seleccionada" class="bg-light border rounded-3 p-3" style="display: none;">
                                 <div class="row align-items-center g-3">
                                     <div class="col-sm-3 text-center">
-                                        <img id="ficha-foto" src="/RUPE/assets/fotos/Mascota.jpg"
-                                            onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg'" ;
+                                        <img id="ficha-foto" src="/RUPE2/assets/fotos/Mascota.jpg"
+                                            onerror="this.onerror=null; this.src='/RUPE2/assets/fotos/Mascota.jpg';" 
                                             alt="Mascota" class="img-fluid rounded border shadow-sm"
                                             style="height: 150px; width: 150px; object-fit: cover; object-position: center 15%;">
                                     </div>
@@ -110,7 +110,7 @@
                                         value="<?= htmlspecialchars(!empty($reporte['hora']) ? substr($reporte['hora'], 0, 5) : '') ?>" required>
                                     <div class="form-text text-muted small">Formato: HH:MM (08:30 a.m.)</div>
                                     <div id="error_hora" class="text-danger small mt-1" style="display: none;">
-                                        Indique la hora aproximdada del extravío</div>
+                                        Indique la hora aproximada del extravío</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label for="foto" class="form-label fw-semibold">Foto reciente / del día (opcional)</label>
@@ -199,7 +199,6 @@
                                 </div>
                             </div>
 
-
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4">
                                     <label for="calle" class="form-label fw-semibold">Calle principal o avenida <span class="text-danger">*</span></label>
@@ -239,9 +238,9 @@
                             </button>
                         </div>
                         <div class="col-md-6">
-                            <a href="<?= !empty($reporte) ? '/RUPE/controladores/usuarios/reportesusu.php?accion=listar' : '/RUPE/index.php?c=perfilusuario&a=Inicio' ?>"
+                            <a href="<?= !empty($reporte) ? '/RUPE2/controladores/usuarios/reportesusu.php?accion=listar' : '/RUPE2/index.php?c=perfilusuario&a=Inicio' ?>"
                                 class="btn btn-outline-secondary btn-lg w-100 fw-bold shadow-sm">
-                                Cancelar
+                                Cancelar y Regresar
                             </a>
                         </div>
                     </div>
@@ -294,7 +293,7 @@
 </main>
 
 <script>
-    const urlReporteControlador = '/RUPE/controladores/usuarios/reportesusu.php';
+    const urlReporteControlador = '/RUPE2/controladores/usuarios/reportesusu.php';
 
     //Muestra los datos de la mascota elegida 
     function mostrarFichaMascota() {
@@ -315,7 +314,11 @@
         document.getElementById('ficha-color').textContent = opcion.dataset.color;
         document.getElementById('ficha-tamano').textContent = opcion.dataset.tamano;
         document.getElementById('ficha-senas').textContent = opcion.dataset.senas;
-        document.getElementById('ficha-foto').src = opcion.dataset.foto;
+        let fotoSrc = opcion.dataset.foto || '/RUPE2/assets/fotos/Mascota.jpg';
+        if (window.location.pathname.indexOf('/RUPE2/') !== -1 && fotoSrc.indexOf('/RUPE2/') !== 0) {
+            fotoSrc = '/RUPE2/' + fotoSrc.replace(/^\/+/, '');
+        }
+        document.getElementById('ficha-foto').src = fotoSrc;
 
         tarjeta.style.display = 'block';
     }
@@ -371,16 +374,7 @@
             return;
         }
 
-        //Si está vacío permite selección manual de Estado/Municipio)
-        //if (val.trim() === '') {
-         //   cpInput.classList.remove('is-invalid');
-         //   errorDiv.style.display = 'none';
-         //   if (msgCp) msgCp.textContent = 'Escriba 5 dígitos para autocompletar';
-         //   restaurarControlesUbicacion();
-         //   return;
-        //}
-
-        //Permite letras o símbolos, pero marca error en rojo y detiene avance
+       //Permite letras o símbolos, pero marca error en rojo y detiene avance
         if (/[^0-9]/.test(val)) {
             mostrarErrorCP('Solo se permiten números del 0 al 9 (sin letras ni símbolos).');
             restaurarControlesUbicacion();
@@ -600,10 +594,7 @@
                             opt.value = m.id;
                             opt.textContent = m.nombre.trim();
                             opt.dataset.nombre = m.nombre.trim();
-                            if (String(m.id) === String(alcIdGuardada)) opt.selected = true;
-                            //if (String(m.id) === String(alcIdGuardada) || m.nombre.trim().toLowerCase() === alcNomGuardada.toLowerCase()) {
-                            //opt.selected = true;
-                            //}
+                            if (String(m.id) === String(alcIdGuardada)) opt.selected = true;                            
                             selectMun.appendChild(opt);
                         });
                         selectMun.disabled = false;
@@ -615,7 +606,7 @@
                     .then(res => res ? res.json() : null)
                     .then(colonias => {
                         if (!Array.isArray(colonias)) return;
-                        selectCol.innerHTML = '<option value="" disabled>Seleeciona colonia...</option>';
+                        selectCol.innerHTML = '<option value="" disabled>Selecciona colonia...</option>';
                         colonias.forEach(c => {
                             const opt = document.createElement('option');
                             opt.value = c.nombre_col;
@@ -677,9 +668,7 @@
                 }
                 //Si la imagen es valida avanza a codigo postal
                 if (typeof siguienteCampo === 'function') {
-                    siguienteCampo(inputFotoReporte);
-                //} else if (typeof siguienteCampo === 'function') {
-                 //   siguienteCampo(inputFotoReporte);
+                    siguienteCampo(inputFotoReporte);                
                 }
             };
             lector.readAsArrayBuffer(archivo.slice(0, 4));
@@ -865,7 +854,7 @@
             if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
                 e.preventDefault();
                 this.value = this.value.trim();
-                actualizarContadorCom();
+                actualizarContador();
 
                 if (validarComentarios(true)) {
                     if (this.value !== '') {
@@ -897,7 +886,7 @@
 
         inputComentarios.addEventListener('blur', () => {
             inputComentarios.value = inputComentarios.value.trim();
-            actualizarContadorCom();
+            actualizarContador();
             if (validarComentarios(true)) {
                 inputComentarios.value = inputComentarios.value
                     .toLocaleLowerCase('es-MX')
@@ -933,40 +922,7 @@
                 e.preventDefault();
 
                 let valido = true;
-                let primerInvalido = null;
-
-                //Validar la seleccion obligatoria
-                //const selectsUbicacion = [{
-                  //      id: 'id_mascota',
-                    //    msg: 'Seleccione la mascota extraviada.'
-                    //},
-                    //{
-                      //  id: 'estado_id',
-                        //msg: 'Seleccione un estado.'
-                    //},
-                    //{
-                      //  id: 'municipio_id',
-                       // msg: 'Seleccione un municipio o alcaldía.'
-                    //},
-                    //{
-                      //  id: 'colonia_nombre',
-                        //8msg: 'Seleccione una colonia.'
-                    //}
-                //];
-
-                //selectsUbicacion.forEach(item => {
-                  //  const sel = document.getElementById(item.id);
-                   /// const err = document.getElementById('error_' + item.id);
-                    //if (sel && (!sel.value || sel.value.trim() === '')) {
-                      //  sel.classList.add('is-invalid');
-                       // if (err) {
-                         //   err.textContent = item.msg;
-                          //  err.style.display = 'block';
-                        //}
-                        //valido = false;
-                        //if (!primerInvalido) primerInvalido = sel;
-                   // }
-                //});
+                let primerInvalido = null;                
 
                 //Dispara blur en textarea para validar formatos 
                 this.querySelectorAll('input:not([type="hidden"]):not([type="file"]), textarea').forEach(campo => {
@@ -1035,7 +991,7 @@
         }
     });
 
-    //validar fecha de extravío desde 01/01/2026
+    //validar fecha de extravío desde 01/12/2026
     const inputFecha = document.getElementById('fecha');
     const errorFecha = document.getElementById('error_fecha');
 
@@ -1221,7 +1177,7 @@
                     e.preventDefault();
                     this.dispatchEvent(new Event('blur'));
                     if (!this.classList.contains('is-invalid')) {
-                        enfocarSiguienteCampo(this);
+                        siguienteCampo(this);
                     }
                 }
             });

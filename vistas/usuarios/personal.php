@@ -1,7 +1,7 @@
 <title>Perfil Usuario</title>
 <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/checkout/">
 <!-- Bootstrap core CSS -->
-<link href="/RUPE/assets/css/bootstrap.min.css" rel="stylesheet">
+<link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
 <style>
   .bd-placeholder-img {
     font-size: 1.125rem;
@@ -18,19 +18,19 @@
   }
 </style>
 <!-- Estilos de la plantilla -->
-<link href="/RUPE/assets/css/form-validation.css" rel="stylesheet">
+<link href="/RUPE2/assets/css/form-validation.css" rel="stylesheet">
 
 <body class="bg-light">
   <div class="container">
     <main>
       <?php if (!empty($_SESSION['error_perfil'])): ?>
-        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert"><? htmlspecialchars($_SESSION['error_perfil']);
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert"><?= htmlspecialchars($_SESSION['error_perfil']);
                                                                                       unset($_SESSION['error_perfil']); ?>
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
       <?php endif; ?>
 
-      <form id="formaPerfil" action="/RUPE/index.php?c=personalusu&a=editar" method="POST" enctype="multipart/form-data" class="" novalidate>
+      <form id="formaPerfil" action="/RUPE2/index.php?c=personalusu&a=editar" method="POST" enctype="multipart/form-data" class="" novalidate>
         <section class="py-5">
           <div class="col-md-8 mx-auto bg-white p-5 rounded border shadow-sm">
 
@@ -39,13 +39,13 @@
               <div class="col-auto text-center">
                 <div class="mb-2 position-relative d-inline-block">
                   <?php
-                  $prefijoWeb = (strpos($_SERVER['SCRIPT_NAME'], '/RUPE/') !== false) ? '/RUPE' : '';
+                  $prefijoWeb = (strpos($_SERVER['SCRIPT_NAME'], '/RUPE2/') !== false) ? '/RUPE2' : '';
                   $fotoBD = !empty($perfil['foto']) ? $perfil['foto']
-                    : ($_SESSION['usuario_foto'] ?? '/RUPE/assets/fotos/avatar-de-perfil.png');
-                  if ($prefijoWeb !== '' && strpos($fotoBD, '/RUPE/') !== 0) {
+                    : ($_SESSION['usuario_foto'] ?? '/RUPE2/assets/fotos/avatar-de-perfil.png');
+                  if ($prefijoWeb !== '' && strpos($fotoBD, '/RUPE2/') !== 0) {
                     $fotoBD = $prefijoWeb . '/' . ltrim($fotoBD, '/');
-                  } elseif ($prefijoWeb === '' && strpos($fotoBD, '/RUPE/') === 0) {
-                    $fotoBD = str_replace('/RUPE/', '/', $fotoBD);
+                  } elseif ($prefijoWeb === '' && strpos($fotoBD, '/RUPE2/') === 0) {
+                    $fotoBD = str_replace('/RUPE2/', '/', $fotoBD);
                   } ?>
                   <img id="img-visualizacion" class="d-block mx-auto rounded-circle border shadow-sm"
                     src="<?= htmlspecialchars($fotoBD); ?>"
@@ -253,16 +253,15 @@
             </div>
 
 
-            <div class="col-md-5">
+                       <div class="col-md-5">
               <label for="alcaldia" class="form-label">Alcaldía/Mpio</label>
               <select id="alcaldia" name="alcaldia_id" class="form-select"
                 onchange="cargarColoniasPorAlcaldia()">
-                <?= empty($listaMunicipios) ?: '' ?>>
                 <option value="" disabled <?= empty($perfil['alcaldia_mpio']) ? 'selected' : '' ?>>
                   Ingresa CP o elige Estado...</option>
                 <?php if (!empty($listaMunicipios)): ?>
                   <?php foreach ($listaMunicipios as $mun): ?>
-                    <?php $selMun = (!empty($perfil['alcaldia_mpio']) && trim($perfil['alcaldia']) === trim($mun['nombre'])) ? 'selected' : ''; ?>
+                    <?php $selMun = (!empty($perfil['alcaldia_mpio']) && trim($perfil['alcaldia_mpio']) === trim($mun['nombre'])) ? 'selected' : ''; ?>
                     <option value="<?= $mun['id'] ?>" <?= $selMun ?>>
                       <?= htmlspecialchars($mun['nombre']) ?>
                     </option>
@@ -277,7 +276,7 @@
             <div class="col-md-4">
               <label class="form-label fw-semibold">Estado</label>
               <select id="estado" name="estado_id" class="form-select" onchange="cargarMunicipios()">
-                <option value="" selected disabled <?= empty($perfil['id_estado']) ? 'selected' : '' ?>>Seleccione...</option>
+                <option value="" disabled <?= empty($perfil['id_estado']) ? 'selected' : '' ?>>Seleccione...</option>
                 <?php if (!empty($listaEstados)): ?>
                   <?php foreach ($listaEstados as $e): ?>
                     <option value="<?= $e['id'] ?>" <?= (isset($perfil['id_estado']) && $perfil['id_estado'] == $e['id']) ? 'selected' : '' ?>>
@@ -293,9 +292,12 @@
               <button id="btnGuardar" class="w-100 btn btn-lg fw-bold shadow-sm btn-rupe" style="background-color: #75b0d7;" type="submit">Guardar</button>
             </div>
             <div class="col-md-6">
-              <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-rupe btn-lg w-100 py-2 fw-bold shadow-sm" style="background-color: #75b0d7;">Regresar</a>
+              <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="btn btn-rupe btn-lg w-100 py-2 fw-bold shadow-sm" style="background-color: #75b0d7;">Regresar</a>
             </div>
+          </div>
+        </div>
       </form>
+
       <!-- Modal Compacto de Confirmación antes de Guardar Datos Personales -->
       <div class="modal fade" id="modalConfirmarPersonal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -318,7 +320,7 @@
       </div>
     </main>
   </div>
-  <script src="/RUPE/assets/js/bootstrap.bundle.min.js"></script>
+  <script src="/RUPE2/assets/js/bootstrap.bundle.min.js"></script>
   <!--<script src="/RUPE/assets/js/form-validation.js"></script>-->
 
 </body>
@@ -327,7 +329,7 @@
 <!-- JAVASCRIPT DE CONTROL  -->
 <script>
   //con esta variable se ingresa a la ruta correcta
-  const urlControlador = '/RUPE/controladores/usuarios/personalusu.php';
+  const urlControlador = '/RUPE2/controladores/usuarios/personalusu.php';
 
   //Visualizar la foto al seleccionarla
   function visualizarFoto(input) {
@@ -384,8 +386,6 @@
       errorDiv.style.display = 'none';
       input.insertAdjacentElement('afterend', errorDiv);
     }
-
-
     // Permite letras (con acentos y ñ/ü) y espacios
     const regexValidos = /[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
     const regexRepetidas = /([a-zA-ZáéíóúÁÉÍÓÚñÑüÜ])\1{2,}/i; //identificar 3 letras o más iguales
@@ -603,14 +603,9 @@
       const val = inputCurp.value;
 
       if (val.trim() === '') {
-        if (esBlur) inputCurp.value = '';
-        //inputCurp.classList.add('is-invalid');
-        //errorCurp.textContent = 'La CURP es obligatoria';
-        //errorCurp.style.display = 'block';
-        //} else {
+        if (esBlur) inputCurp.value = '';        
         inputCurp.classList.remove('is-invalid');
-        errorCurp.style.display = 'none';
-        //}
+        errorCurp.style.display = 'none';        
         return true;
       }
       //si se escriben espacios, Ñ o simbolos mantiene el error
@@ -895,8 +890,7 @@
 
     if (opcion && opcion.dataset.cp) {
       inputCodigo.value = opcion.dataset.cp;
-      if (errorDiv) errorDiv.style.display = 'none';
-      //inputCodigo.dispatchEvent(new Event('change'));
+      if (errorDiv) errorDiv.style.display = 'none';      
     }
   }
 
@@ -1046,29 +1040,7 @@
       inputCP.dispatchEvent(new Event('input'));
     }
   });
-
-  //Confirmar que los select se envien por POST al guardar
-  //document.querySelector('form.needs-validation').addEventListener('submit', function(e) {
-   // const colE1 = document.getElementById('colonia_nombre');
-   // const alcE1 = document.getElementById('alcaldia');
-   // const edoE1 = document.getElementById('estado');
-   // if (colE1) colE1.disabled = false;
-   // if (alcE1) alcE1.disabled = false;
-   // if (edoE1) edoE1.disabled = false;
-
-   // const inputCP = document.getElementById('codigo_postal');
-   // const errorCP = document.getElementById('codigoError');
-   // if (inputCP && inputCP.value.trim() !== '' && !/^[0-9]{5}$/.test(inputCP.value.trim())) {
-    //  inputCP.classList.add('is-invalid');
-    //  if (errorCP) {
-    //    errorCP.textContent = 'El código postal debe tener 5 dígitos';
-    //    errorCP.style.display = 'block';
-   //   }
-   //   e.preventDefault();
-   //   inputCP.focus();
-   //   return;
-    //}
-  //});
+  
   //validar que los campos fueron llenados y pasar automaticamente al siguiente
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formPerfil') || document.querySelector('form');
@@ -1120,9 +1092,7 @@
     //Para aplilar varios estados inciales y absorber clics repetidos
     for (let i = 0; i < 5; i++) {
       window.history.pushState(null, "", urlActual);
-    }
-    //Insertar estado actual en el historial para neutralizar el botón "Atrás"
-    //window.history.pushState(null, "", window.location.href);
+    }    
 
     //Cada que se presione atras o adelante, vuelve a apilar
     window.addEventListener("popstate", function() {
@@ -1138,8 +1108,7 @@
       }
     });
   })();
-  // --- VALIDACIÓN FINAL Y MODAL DE CONFIRMACIÓN AL GUARDAR DATOS PERSONALES ---
-  //const formPersonal = document.querySelector('form.needs-validation') || document.querySelector('form');
+  // --- VALIDACIÓN FINAL Y MODAL DE CONFIRMACIÓN AL GUARDAR DATOS PERSONALES ---  
   const formPersonal = document.getElementById('formaPerfil') || document.querySelector('form');
   let envioPersonalConfirmado = false;
 
@@ -1228,9 +1197,7 @@
       if (modalEl && typeof bootstrap !== 'undefined') {
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
       } else {
-        habilitarSelectsYEnviar();
-        //envioPersonalConfirmado = true;
-        //HTMLFormElement.prototype.submit.call(formPersonal);
+        habilitarSelectsYEnviar();        
       }
     });
 
@@ -1249,9 +1216,7 @@
     const btnConfirmarPersonal = document.getElementById('btnConfirmarEnvioPersonal');
     if (btnConfirmarPersonal) {
       btnConfirmarPersonal.addEventListener('click', function() {
-        habilitarSelectsYEnviar();
-        //envioPersonalConfirmado = true;
-        //HTMLFormElement.prototype.submit.call(formPersonal);
+        habilitarSelectsYEnviar();        
       });
     }
   }

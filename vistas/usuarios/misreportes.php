@@ -6,10 +6,10 @@
                 <p class="text-muted mb-0">Administra tus reportes de extravío, descarga su ficha de búsqueda, modifica el reporte o actualiza su estado a localizado.</p>
             </div>
             <div class="mt-2 mt-md-0">
-                <a href="/RUPE/controladores/usuarios/reportesusu.php" class="btn fw-bold shadow-sm me-2" style="background-color: #75b0d7;">
+                <a href="/RUPE2/controladores/usuarios/reportesusu.php" class="btn fw-bold shadow-sm me-2" style="background-color: #75b0d7;">
                     + Nuevo Reporte
                 </a>
-                <a href="/RUPE/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">
+                <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="btn btn-outline-secondary fw-bold">
                     Regresar
                 </a>
             </div>
@@ -18,23 +18,23 @@
         <?php if (empty($misReportes)): ?>
             <div class="alert alert-light border text-center p-5 shadow-sm rounded-3">
                 <h4 class="text-muted mb-3">Aún no has generado ningún reporte de extravío</h4>
-                <a href="/RUPE/controladores/usuarios/reportesusu.php" class="btn btn-danger px-4 fw-bold">Generar mi primer reporte</a>
+                <a href="/controladores/usuarios/reportesusu.php" class="btn btn-danger px-4 fw-bold">Generar mi primer reporte</a>
             </div>
         <?php else: ?>
-            <div class="row g-4">
+            <div class="row g-3">
                 <?php foreach ($misReportes as $r): ?>
                     <?php
                     $folio = "RUPE-" . str_pad($r['id_reporte'], 4, '0', STR_PAD_LEFT);
-                    $foto = !empty($r['foto']) ? $r['foto'] : (!empty($r['foto_mascota']) ? $r['foto_mascota'] : '/RUPE/assets/fotos/Mascota.jpg');
+                    $foto = !empty($r['foto']) ? $r['foto'] : (!empty($r['foto_mascota']) ? $r['foto_mascota'] : '/assets/fotos/Mascota.jpg');
                     $esLocalizado = ((int)($r['estatus'] ?? 1) === 0);
                     ?>
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-12 col-md-6 col-lg-4">
                         <div class="card h-100 border-0 shadow-sm rounded-3 overflow-hidden">
 
                             <!-- Contenedor de imagen con cinta de Folio y Estado -->
-                            <div class="position-relative bg-light d-flex aling-items-center justify-content-center" style="height: 290px;">
+                            <div class="position-relative bg-light d-flex aling-items-center justify-content-center" style="height: 190px;">
                                 <img src="<?= htmlspecialchars($foto) ?>"
-                                    onerror="this.onerror=null; this.src='/RUPE/assets/fotos/Mascota.jpg';"
+                                    onerror="this.onerror=null; this.src='/assets/fotos/Mascota.jpg';"
                                     class="w-100 h-100 p2"
                                     alt="<?= htmlspecialchars($r['nombre_mascota'] ?? 'Mascota') ?>"
                                     style="object-fit: contain;">
@@ -122,24 +122,24 @@
                                 <!-- Fila 1: Ver Ficha PDF + Mascota recuperada + cambiar Estado -->
                                 <div class="d-flex gap-2 mb-2">
                                     <?php if (!$esLocalizado): ?>
-                                        <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=cartel&folio=<?= $r['id_reporte'] ?>"
+                                        <a href="/RUPE2/controladores/usuarios/reportesusu.php?accion=cartel&folio=<?= $r['id_reporte'] ?>"
                                             class="btn btn-dark btn-sm w-50 fw-bold">
                                             Ver Ficha-QR
                                         </a>
-                                        <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=estado&estado=recuperado&id=<?= $r['id_reporte'] ?>"
+                                        <a href="/RUPE2/controladores/usuarios/reportesusu.php?accion=estado&estado=recuperado&id=<?= $r['id_reporte'] ?>"
                                             onclick="return confirmarAccionReporte(this);"
                                             data-titulo="Confirmar recuperación"
                                             data-mensaje="¿Confirma que ya localizó y recuperó a su mascota? Se cerrará la búsqueda activa"
                                             data-color="bg-success"
                                             data-btn-clase="btn-success"
                                             class="btn btn-success btn-sm w-50 fw-bold">
-                                            Mascota Recuperada
+                                            Recuperada
                                         </a>
                                     <?php else: ?>
                                         <button type="button" class="btn btn-secondary btn-sm w-50 fw-bold" disabled>
                                             Ficha desactivada</button>
 
-                                        <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=estado&estado=activo&id=<?= $r['id_reporte'] ?>"
+                                        <a href="/controladores/usuarios/reportesusu.php?accion=estado&estado=activo&id=<?= $r['id_reporte'] ?>"
                                             onclick="return confirmarAccionReporte(this);"
                                             data-titulo="Reactivar reporte"
                                             data-mensaje="¿Reactivar el reporte como Extraviado? Úsalo si por error marcaste Mascota Localizada"
@@ -154,7 +154,7 @@
                                 <!-- fila 2: Editar y Eliminar -->
                                 <div class="d-flex gap-2">
                                     <?php if (!$esLocalizado): ?>
-                                        <a href="/RUPE/controladores/usuarios/reportesusu.php?id=<?= $r['id_reporte'] ?>"
+                                        <a href="/RUPE2/controladores/usuarios/reportesusu.php?id=<?= $r['id_reporte'] ?>"
                                             class="btn btn-outline-primary btn-sm w-50 fw-bold">
                                             Editar
                                         </a>
@@ -163,7 +163,7 @@
                                             Editar
                                         </button>
                                     <?php endif; ?>
-                                    <a href="/RUPE/controladores/usuarios/reportesusu.php?accion=eliminar&id=<?= $r['id_reporte'] ?>"
+                                    <a href="/RUPE2/controladores/usuarios/reportesusu.php?accion=eliminar&id=<?= $r['id_reporte'] ?>"
                                         onclick="return confirmarAccionReporte(this);"
                                         data-titulo="Eliminar reporte"
                                         data-mensaje="¿Seguro de eliminar el reporte?"
