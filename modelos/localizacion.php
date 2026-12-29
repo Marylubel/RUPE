@@ -33,6 +33,7 @@ class Localizacion
             $stmt->execute([':id_reporte' => $id_reporte]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [LOCALIZACION] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;
         }
     }

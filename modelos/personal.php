@@ -25,6 +25,7 @@ class Personal
             $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return [];
         }
     }

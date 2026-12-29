@@ -71,6 +71,7 @@ class Registro
             $stmt->execute([':correo' => $correo]);
             return (bool)$stmt->fetchColumn();
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [REGISTRO USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
         }
         
