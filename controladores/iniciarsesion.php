@@ -40,6 +40,13 @@ class IniciarSesionControlador
         require_once __DIR__ . "/../vistas/inicio/pie.php";
     }
 
+    private function recargarLogin($mensajeError)
+    {
+        $_SESSION['error_login'] = $mensajeError;
+        header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
+        exit();
+    }
+
     public function Validar()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -125,14 +132,14 @@ class IniciarSesionControlador
         }
     }   
     
-    private function recargarLogin($error)
-    {
-        $this->sinCache();
+    //private function recargarLogin($error)
+    //{
+      //  $this->sinCache();
 
-        require_once __DIR__ . "/../vistas/inicio/encabezado.php";
-        require_once __DIR__ . "/../vistas/formularios/iniciarsesion.php";
-        require_once __DIR__ . "/../vistas/inicio/pie.php";
-    }
+        //require_once __DIR__ . "/../vistas/inicio/encabezado.php";
+        //require_once __DIR__ . "/../vistas/formularios/iniciarsesion.php";
+        //require_once __DIR__ . "/../vistas/inicio/pie.php";
+    //}
 }
 
 

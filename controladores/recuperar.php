@@ -18,19 +18,22 @@ class RecuperarControlador
 
     public function __construct()
     {
-        $this->modelo = new Recuperar();
-    }
-
-    public function Inicio()
-    {
         //Evita que Chrome y Edge guarden la vista en el cache y redirige al usuario a inicio de sesión
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
         header("Pragma: no-cache");
         header("Expires: 0");
 
+        $this->modelo = new Recuperar();
+    }
+
+    public function Inicio()
+    {
+
         if (!empty($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.pjjp?c=iniciarsesio&a=Inicio");
+            $esAdmin = !empty($_SESSION['id_roles']) && ($_SESSION['id_roles'] == 1 || $_SESSION['id_roles'] === 'administrador');
+            $destino = $esAdmin ? '/RUPE2/index.php?c=perfiladministrador&a=Inicio' : '/RUPE2/index.php?c=perfilusuario&a=Inicio';
+            header("Location: {$destino}");
             exit();
         }
 
@@ -39,15 +42,24 @@ class RecuperarControlador
         require_once __DIR__ . "/../vistas/inicio/pie.php";
     }
 
+    private function obtenerBaseUrl()
+    {
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        return (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false)
+            ? '/RUPE2'
+            : '';
+    }
+
     //Recibe correo y envía/genera el código de 6 dígitos
     public function enviarCodigo()
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: /RUPE/index.php?c=recuperar&a=Inicio");
-            exit();
-        }
+        $base = $this->obtenerBaseUrl();
+        $urlRecuperar = "{$base}/index.php?c=recuperar&a=Inicio";
 
-        $urlRecuperar = "/RUPE2/index.php?c=recuperar&a=Inicio";
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header("Location: {$urlRecuperar}");
+            exit();
+        }       
         $correo       = mb_strtolower(trim($_POST['correo'] ?? ''), 'UTF-8');
 
         if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
@@ -68,26 +80,27 @@ class RecuperarControlador
         $_SESSION['recup_paso']   = 2;
 
         // En localhost muestra el código en pantalla para probar sin bandeja de entrada
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
-            $_SESSION['codigo_prueba_local'] = $codigo;
+        //$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        //if (strpos($host, 'localhost') !== false || strpos($host, '127.0.0.1') !== false) {
+        if ($base === '/RUPE2') {  
+        $_SESSION['codigo_prueba_local'] = $codigo;
             header("Location: {$urlRecuperar}");
             exit();
         }
 
         // En Hosting (InfinityFree): Envío real por SMTP con PHPMailer
-        $claseMailer = 'PHPMailer\\PHPMailer\\PHPMailer';
-        if (class_exists($claseMailer)) {
-            $mail = new $claseMailer(true);
+        //$claseMailer = 'PHPMailer\\PHPMailer\\PHPMailer';
+        if (class_exists(PHPMailer::class)) {
+            $mail = new PHPMailer(true);
             try {
                 $mail->isSMTP();
-                //$mail->Host       = 'https://gmail.com';
-                $mail->Host = 'smtp' . '.gmail.com';
+                $mail->Host       = 'https://gmail.com';
+                //$mail->Host = 'smtp' . '.gmail.com';
                 $mail->SMTPAuth   = true;
                 $mail->Username   = 'TU_CORREO_GMAIL@gmail.com';      // <-- Coloca tu correo remitente
                 $mail->Password   = 'TU_CLAVE_DE_APLICACION_16_LETRAS'; // <-- Contraseña de aplicación de Google
-                $mail->SMTPSecure = 'tls';
-                $mail->Port       = 587;
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+                $mail->Port       = 465;
                 $mail->CharSet    = 'UTF-8';
 
                 $mail->setFrom('TU_CORREO_GMAIL@gmail.com', 'Sistema RUPE');
@@ -105,7 +118,8 @@ class RecuperarControlador
 
                 $mail->send();
             } catch (\Throwable $e) { //captura los errores que puedan existir por phpmailer o cualquiera de php
-                $_SESSION['aviso_modal'] = [
+                erro_log("Error SMTP RUPE: " . $e->getMessage());
+            $_SESSION['aviso_modal'] = [
                     'titulo'  => 'Error al enviar correo',
                     'mensaje' => 'No se pudo enviar el correo de verificación. Intenta más tarde.',
                     'tipo'    => 'warning'
@@ -121,12 +135,15 @@ class RecuperarControlador
     //Verifica el código y actualiza la nueva contraseña
     public function restablecer()
     {
+        $base = $this->obtenerBaseUrl();
+        $urlRecuperar = "{$base}/index.php?c=recuperar&aInicio";
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header("Location: /RUPE2/index.php?c=recuperar&a=Inicio");
+            header("Location: {$urlRecuperar}");
             exit();
         }
 
-        $urlRecuperar = "/RUPE2/index.php?c=recuperar&a=Inicio";
+        //$urlRecuperar = "/RUPE2/index.php?c=recuperar&a=Inicio";
         $correo       = mb_strtolower(trim($_SESSION['recup_correo'] ?? $_POST['correo'] ?? ''), 'UTF-8');
         $codigo       = trim($_POST['codigo'] ?? '');
         $nueva        = $_POST['contrasena_nueva'] ?? '';
@@ -159,7 +176,7 @@ class RecuperarControlador
                 'mensaje' => 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.',
                 'tipo'    => 'success'
             ];
-            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: {$base}/index.php?c=iniciarsesion&a=Inicio");
         } else {
             $_SESSION['error_recup_codigo'] = "El código ingresado es incorrecto o ya expiró (15 min).";
             header("Location: {$urlRecuperar}");
@@ -170,8 +187,9 @@ class RecuperarControlador
     // Permite volver a pedir otro correo
     public function reiniciar()
     {
+        $base = $this->obtenerBaseUrl();
         unset($_SESSION['recup_correo'], $_SESSION['recup_paso'], $_SESSION['codigo_prueba_local']);
-        header("Location: /RUPE2/index.php?c=recuperar&a=Inicio");
+        header("Location: {$base}/index.php?c=recuperar&a=Inicio");
         exit();
     }
 }
