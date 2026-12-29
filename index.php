@@ -3,13 +3,12 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-//Evitar caché en el navegador (protege el botón Atrás tras cerrar sesión)
-header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0"); //prohibe almacera la página en el disco o RAM
-header("Cache-Control: post-check=0, pre-check=0", false); //Es una regla de compatibilidad adicional para navegadores antiguos
-header("Pragma: no-cache"); //Para asegurar que proxies o navegadores viegos guarden cache
-header("Expires: Sat, 26 Jul 1997 05:00:00 GMT"); //Marca la página como caducada desde 1997 para que ningun navegador la guarde en caché
-        // 1997 es una fecha pasada fija usada como estándar en desarrollo web
 
+// Evita que el navegador guarde páginas en caché (protege el botón Atrás tras cerrar sesión)
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Cache-Control: post-check=0, pre-check=0", false);
+header("Pragma: no-cache");
+header("Expires: 0");
 
 require_once __DIR__ . "/modelos/BasedeDatos.php";
 
@@ -56,6 +55,6 @@ if ($archivoControlador !== null) {
 }
 
 //si no existe el archivo o 'c' está vacío, se envía a inicio
-require_once __DIR__ . "/controladores/inicio.php";
+require_once __DIR__ . "controladores/inicio.php";
 $controlador = new InicioControlador();
 call_user_func(array($controlador, "Inicio"));
