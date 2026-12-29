@@ -23,11 +23,29 @@ class ReporteusuControlador
 
     public function __construct()
     {
+        //Evita que con el botón "Atrás" muestre datos tras cerrar sesión)
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+
+        if (!isset($_SESSION['id_usuario'])) {
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
+            exit();
+        }        
+
         $this->modelo = new Reporteusu();
     }
 
     public function Inicio()
     {
+        //Para validar y se consume el permiso de un solo uso al dar click en atras y adelante
+        if (empty($_SESSION['permitir_edicion'])) {
+            header("Location: /RUPE2/index.php?c=perfilusuario&a=Inicio");
+            exit();
+        }
+        unset($_SESSION['permitir_edicion']);
+        
         if (!isset($_SESSION['id_usuario'])) {
             header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();

@@ -1,26 +1,17 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
-        session_start();
+    session_start();
 }
 
 require_once __DIR__ . "/../../modelos/perfil.php";
 
-class PerfilusuarioControlador {
+class PerfilusuarioControlador
+{
     private $modelo;
-    
-    public function __construct() { 
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        $this->modelo = new Perfil();
-    }
 
-    public function Inicio() {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-         //Para evitar regresar a la sesión
+    public function __construct()
+    {
+        //Para evitar regresar a la sesión
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
         header("Pragma: no-cache");
@@ -30,14 +21,20 @@ class PerfilusuarioControlador {
             header("Location: /RUPE2/index.php?c=IniciarSesion&a=Inicio");
             exit();
         }
+        
+        $this->modelo = new Perfil();
+    }
+
+    public function Inicio()
+    {    
         //Permiso para entrar al formulario de edición
-        $_SESSION['permitir_edicion'] = true;      
+        $_SESSION['permitir_edicion'] = true;
 
         $correo = $_SESSION['correo'];
         $perfil = $this->modelo->obtenerPerfil($correo);
 
         if ($perfil) { //Se agrega _DIR_ para asegurar se encuentre la dirección
-            require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php"; 
+            require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php";
             require_once __DIR__ . "/../../vistas/perfil/usuario.php"; // Vista exclusiva de Usuario
             require_once __DIR__ . "/../../vistas/inicio/pie.php";
         } else {

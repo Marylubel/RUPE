@@ -46,8 +46,9 @@ class PersonalusuControlador
                     ($perfil['ap_paterno'] ?? '') . ' ' .
                     ($perfil['ap_materno'] ?? '')
             );
-            $fotoGuardada = !empty($perfil['foto']) ? str_replace('/RUPE2/', '/', $perfil['foto']) : '/RUPE2/assets/fotos/avatar-de-perfil.png';
-            $_SESSION['usuario_foto'] = $fotoGuardada;
+            $fotoGuardada = !empty($perfil['foto']) 
+            ? '/RUPE2/' . ltrim(str_replace(['/RUPE2/', '/RUPE/'], '', $perfil['foto']), '/')
+            : '/RUPE2/assets/fotos/avatar-de-perfil.png';
         }
         $listaMunicipios = [];
         $listaColonias = [];

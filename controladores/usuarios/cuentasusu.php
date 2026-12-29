@@ -12,6 +12,18 @@ class CuentasusuControlador
 
     public function __construct()
     {
+        // 1. Evitar caché del navegador en vistas privadas
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Cache-Control: post-check=0, pre-check=0", false);
+        header("Pragma: no-cache");
+        header("Expires: 0");
+
+        // 2. Verificar que exista sesión activa; si ya cerró sesión, expulsar al inicio
+        if (empty($_SESSION['id_usuario'])) {
+            header("Location: /RUPE2/index.php?c=iniciarsesion");
+            exit();
+        }
+        
         $this->modelo = new Cuentausu();
     }
 

@@ -12,11 +12,6 @@ class MascotausuControlador
 
     public function __construct()
     {
-        $this->modelo = new Mascotausu();
-    }
-
-    public function Inicio()
-    {
         //Evita que con el botón "Atrás" muestre datos tras cerrar sesión)
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         header("Cache-Control: post-check=0, pre-check=0", false);
@@ -26,7 +21,11 @@ class MascotausuControlador
             header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
+        $this->modelo = new Mascotausu();
+    }
 
+    public function Inicio()
+    {
         $listaEspecies = $this->modelo->obtenerEspecies();
         $listaSexos    = $this->modelo->obtenerSexos();
 
