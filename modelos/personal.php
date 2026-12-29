@@ -40,7 +40,7 @@ class Personal
             $stmt->execute([':estado_id' => $estado_id]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("Error obtenerMunicipiosPorEstado:" . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return [];
         }
     }
@@ -58,7 +58,7 @@ class Personal
             $stmt->execute([':cp' => (int)$cp]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("Error obtenerColoniasPorCP:" . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             //die($e->getMessage());
             return [];
         }
@@ -74,7 +74,7 @@ class Personal
             $stmt->execute([':nombre_alcaldia' => $nombre_alcaldia]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         }catch (PDOException $e){
-            error_log("Error obtenerColoniasPorAlcaldias:" . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return[];
         }
     }
@@ -116,7 +116,7 @@ class Personal
             return null;
 
         }catch (PDOException $e) {
-            error_log("Error obtenerIdCodigoPorCP:" . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;
         }
     }
@@ -144,7 +144,7 @@ class Personal
         $stmt4->execute([':nombre_col' => trim($nombre_col), ':id_codigo' => $id_codigo]);
         return $this->pdo->lastInsertId();
         }catch (PDOException $e) {
-            error_log("Error obtenerColoniasPorNombre:" . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;}
     }
       
@@ -159,7 +159,7 @@ class Personal
             $stmt->execute([':id_usuario' => $id_usuario]);
             return $stmt->fetchColumn();
         } catch (PDOException $e) {
-            error_log("Error obtenerIdPerfilPorUsuario: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;
         }
     }
@@ -188,7 +188,7 @@ class Personal
             return $perfil;            
             //return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("Error obtenerDatosPerfil: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;
         }
     }
@@ -233,9 +233,9 @@ class Personal
                         WHERE id_perfil = :id";
             } else {
                 $sql = "INSERT INTO perfiles_personal (id_usuario, nombre_usuario, ap_paterno, ap_materno, curp, 
-                num_telefono, calle, num_interior, num_exterior, edad, genero, ocupacion, foto, id_colonia) 
+                num_telefono, calle, num_interior, num_exterior, edad, genero, ocupacion, foto, id_colonia, estatus) 
                     VALUES (:id_usuario, :nombre, :ap_pat, :ap_mat, :curp, :telefono, :calle, :numint, :numext, 
-                    :edad, :genero, :ocupacion, :foto, :id_colonia)";
+                    :edad, :genero, :ocupacion, :foto, :id_colonia, 1)";
             }
             $stmt = $this->pdo->prepare($sql);
             //se ejecuta el parametro
@@ -246,13 +246,13 @@ class Personal
                 echo "<script>alert('La CURP ya se encuentra registrada en el sistema. Verifique e ingrese la CURP correcta.'); if (window.history.length > 1){
                 window.history.back();
                 }else{
-                    window.location.href = '/RUPE/index.php?c=personalusu';
+                    window.location.href = '/RUPE2/index.php?c=personalusu';
                 } 
                 </script>";
                 exit();
-                //window.location.href = '/RUPE/controladores/personalusu.php';
+                //window.location.href = '/controladores/personalusu.php';
             }
-            error_log("Error al guardar o modificar los datos: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSONAL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
             //die("Error al guardar o modificar los datos: " . $e->getMessage());            
         }
@@ -266,7 +266,7 @@ class Personal
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([':id_usuario' => $id_usuario]);
         } catch (PDOException $e){
-            error_log("Error borradoLogicoPerfil: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [PERSOANL] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
         }
     }

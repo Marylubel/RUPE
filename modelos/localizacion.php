@@ -37,7 +37,7 @@ class Localizacion
         }
     }
 
-    // 2. Registrar la ficha de localización enviada por el ciudadano invitado
+    //Registra la ficha de localización enviada por el ciudadano invitado
     public function registrarLocalizacionInvitado($id_reporte_padre, $id_mascota, $id_colonia, $nombre_invitado, $telefono_invitado, $calle, $en_resguardo, $foto, $comentarios)
     {
         try {
@@ -65,7 +65,8 @@ class Localizacion
                 ':comentarios'       => $comentarios
             ]);
         } catch (PDOException $e) {
-            die("Error al registrar localización: " . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] [LOCALIZACION] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
+            return false; //se utiliza en metodos para guardar, actualizar o eliminar para que el controlador entra al "else" y muestre la alerta de error
         }
     }
     // 3. Listar todas las mascotas reportadas como localizadas en el muro público
@@ -75,6 +76,7 @@ class Localizacion
             $sql = "SELECT r.id_reporte, r.id_reporte_padre, r.calle, r.en_resguardo, 
                            r.foto AS foto_avistamiento, r.fecha, r.hora, r.comentarios,
                            rp.estado_reporte AS estado_padre,
+                           rp.foto AS foto_reporte_padre,
                            m.nombre AS nombre_mascota, m.color, m.tamano, m.sena_particular, m.foto AS foto_mascota,
                            rz.nom_raza, esp.nom_especie, sm.sexos,
                            col.nombre_col AS nombre_colonia, alc.alcaldia_mpio AS nombre_municipio
@@ -89,24 +91,26 @@ class Localizacion
                     LEFT JOIN codigos_postales cp ON col.id_codigos = cp.id_codigo
                     LEFT JOIN alcaldias alc ON cp.id_alcaldias = alc.id_alcaldia
                     WHERE r.tipo_reporte = 'localizado' 
-                    AND r.estatus = 1
-                    AND (r.id_reporte_padre IS NULL OR rp.estatus IN (0, 1))
+                    AND r.estatus = 1    -- con ello se limita a que las tarjetas a verse sean solo las de resguardo
+                    AND r.en_resguardo = 1  -- y se ocultan las que sean de avistamiento
+                    AND COALESCE(r.estado_reporte, 'activo') = 'activo'                    
+                    GROUP BY r.id_reporte 
                     ORDER BY r.id_reporte DESC";
             $stmt = $this->pdo->query($sql);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            return [];
+            error_log("[" . date('Y-m-d H:i:s') . "] [LOCALIZACION] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
+            return []; // este se utiliza para metodos que devuelven varias filas lo que permite recibir un arreglo vacío y no marca error
         }
     }
-
-    // 4. Validar el Folio ingresado por un dueño para revelar teléfono y datos exactos de contacto
+    //Valida el folio ingresado por el dueño para revelar teléfono y datos exactos de contacto
     public function validarFolioParaContacto($id_avistamiento, $folio_ingresado)
     {
         try {
             // Extraer solo los dígitos (por si el dueño escribe "RUPE-0003" o solo "3")
             $numeroFolio = (int) preg_replace('/[^0-9]/', '', $folio_ingresado);
             if ($numeroFolio <= 0) {
-                return null;
+                return null; //este se usa cuando solo se busca un registro
             }
 
             // Verifica que el folio exista como reporte de extravío activo, 
@@ -121,7 +125,7 @@ class Localizacion
             $stmtCheck->execute([':folio' => $numeroFolio]);
 
             if (!$stmtCheck->fetchColumn()) {
-                return null; // El folio no existe
+                return null;
             }
 
             // Devuelve los datos privados de contacto del ciudadano que localizó a la mascota
@@ -140,10 +144,11 @@ class Localizacion
             $stmt->execute([':id_avistamiento' => $id_avistamiento]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [LOCALIZACION] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return null;
         }
     }
-    // 5. Marcar como recuperado tanto el reporte padre (folio del dueño) como vincular el avistamiento
+    //Marca como recuperado tanto el folio del dueño como vincula el avistamiento
     public function confirmarRecuperacionPorFolio($id_avistamiento, $folio_ingresado)
     {
         try {
@@ -166,7 +171,7 @@ class Localizacion
                 return false;
             }
 
-            // 2. Actualizar el reporte original del dueño a 'recuperado'
+            //Actualizar el reporte original del dueño a 'recuperado'
             $sqlPadre = "UPDATE reportes 
             SET estatus = 0, 
             estado_reporte = 'recuperado' 
@@ -174,9 +179,11 @@ class Localizacion
             $stmtPadre = $this->pdo->prepare($sqlPadre);
             $stmtPadre->execute([':folio' => $numeroFolio]);
 
-            // 3. Vincular el avistamiento al reporte del dueño para que en el muro salga 'RECUPERADA POR SU DUEÑO'
+            //Vincula el avistamiento al reporte del dueño para que en el muro salga 'RECUPERADA'
             $sqlHijo = "UPDATE reportes 
-            SET id_reporte_padre = :folio, estado_reporte = 'recuperado' 
+                        SET id_reporte_padre = :folio, 
+                            estado_reporte = 'recuperado',
+                            estatus = 0 
                         WHERE id_reporte = :id_avistamiento 
                         AND tipo_reporte = 'localizado'";
             $stmtHijo = $this->pdo->prepare($sqlHijo);
@@ -185,6 +192,7 @@ class Localizacion
                 ':id_avistamiento' => $id_avistamiento
             ]);
         } catch (PDOException $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] [LOCALIZACION] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/logs/error_log.txt');
             return false;
         }
     }
