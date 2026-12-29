@@ -18,7 +18,7 @@ class Mascotausu
             $stmt = $this->pdo->query($sql);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -30,7 +30,7 @@ class Mascotausu
             $stmt = $this->pdo->query($sql);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -48,7 +48,7 @@ class Mascotausu
             $stmt->execute([':id_especie' => $id_especie]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -75,7 +75,7 @@ class Mascotausu
             $total = (int)$stmt->fetchColumn();
             return $total > 0;
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -103,7 +103,7 @@ class Mascotausu
             $stmtInsert->execute([':id_raza' => $id_raza, ':foto' => $fotoDefault]);
             return $this->pdo->lastInsertId();
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return null;
         }
     }
@@ -137,7 +137,7 @@ class Mascotausu
                 ':peso_aprox'      => $peso_aprox
             ]);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -157,7 +157,7 @@ class Mascotausu
             $stmt->execute([':id_usuario' => $id_usuario]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -175,7 +175,7 @@ class Mascotausu
             $stmt->execute([':id_mascota' => $id_mascota, ':id_usuario' => $id_usuario]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return null;
         }
     }
@@ -217,7 +217,7 @@ class Mascotausu
                 ':id_usuario'      => $id_usuario
             ]);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -232,7 +232,7 @@ class Mascotausu
                 ':id_usuario' => $id_usuario
                 ]);
         } catch (PDOException $e){
-            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [MASCOTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }

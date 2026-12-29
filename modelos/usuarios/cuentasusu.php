@@ -28,7 +28,7 @@ class Cuentausu
             // Soporta tanto contraseñas encriptadas con password_hash como texto plano (por si hay usuarios de prueba)
             return password_verify($contrasena_actual, $hash) || $contrasena_actual === $hash;
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [CUENTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [CUENTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -45,7 +45,7 @@ class Cuentausu
                 ':id_usuario' => $id_usuario
             ]);
         } catch (PDOException $e) {
-            error_log("[" . date('Y-m-d H:i:s') . "] [CUENTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+            error_log("[" . date('Y-m-d H:i:s') . "] [CUENTA USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -60,9 +60,7 @@ class Cuentausu
             $stmt->execute([':id' => $id_usuario]);
 
             $stmt = $this->pdo->prepare("UPDATE perfiles_personal SET estatus = 0 WHERE id_usuario = :id");
-            $stmt->execute([':id' => $id_usuario]);
-            //$sql = "UPDATE usuarios SET estatus = 0 WHERE id_usuario = :id_usuario";
-            //$stmt = 
+            $stmt->execute([':id' => $id_usuario]);            
             $this->pdo->commit();
             return true; 
             //$stmt->execute([':id_usuario' => $id_usuario]);

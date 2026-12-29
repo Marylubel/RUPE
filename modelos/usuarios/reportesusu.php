@@ -27,7 +27,7 @@ class Reporteusu
             $stmt->execute([':id_usuario' => $id_usuario]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -60,7 +60,8 @@ class Reporteusu
             ]);
             return $this->pdo->lastInsertId();
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
+             return false;
         }
     }
 
@@ -72,7 +73,7 @@ class Reporteusu
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([':codigo_qr' => $ruta_qr, ':id_reporte' => $id_reporte]);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -107,7 +108,8 @@ class Reporteusu
             $stmt->execute([':id_reporte' => $id_reporte]);
             return $stmt->fetch(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
+             return false;
         }
     }
         //Listar todos los reportes activos del usuario tanto activos como recuperados
@@ -134,7 +136,7 @@ class Reporteusu
             $stmt->execute([':id_usuario' => $id_usuario]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -171,7 +173,7 @@ class Reporteusu
                 ':id_usuario'  => $id_usuario
             ]);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -196,7 +198,7 @@ class Reporteusu
                 ':id_usuario' => $id_usuario
             ]);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -211,7 +213,7 @@ class Reporteusu
             $stmt = $this->pdo->prepare($sql);
             return $stmt->execute([':id_reporte' => $id_reporte, ':id_usuario' => $id_usuario]);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
@@ -230,7 +232,7 @@ class Reporteusu
             $stmt->execute([':id_reporte_padre' => $id_reporte_padre]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return [];
         }
     }
@@ -255,10 +257,8 @@ class Reporteusu
             ]);
             return (bool)$stmt->fetchColumn();
         } catch (PDOException $e) {
-             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../logs/error_log.txt');
+             error_log("[" . date('Y-m-d H:i:s') . "] [REPORTE USUARIO] " . $e->getMessage() . PHP_EOL, 3, __DIR__ . '/../../logs/error_log.txt');
             return false;
         }
     }
-
-
 }
