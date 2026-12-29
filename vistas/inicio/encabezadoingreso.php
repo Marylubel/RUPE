@@ -7,14 +7,11 @@
   <meta name="description" content="">
   <meta name="author" content="Mark Otto, Jacob Thornton, and Bootstrap contributors">
   <meta name="generator" content="Hugo 0.84.0">
-  <title>Perfil Usuario</title>
-
-  <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/headers/">
+  <title>Perfil Usuario</title> 
 
   <!-- Bootstrap core CSS -->
   <link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/RUPE2/assets/bootstrap-icons/bootstrap-icons.min.css">
-
 
   <style>
     .bd-placeholder-img {
@@ -66,7 +63,7 @@
 
     <div class="w-100 fixed-top shadow-sm" style="background-color: #387BA7;">
       <header class="d-flex flex-wrap justify-content-center py-2 mb-2 border-bottom">
-        <a href="/index.php?c=perfilusuario&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">
+        <a href="/RUPE2/index.php?c=perfilusuario&a=Inicio" class="d-flex align-items-center mb-2 mb-md-0 me-md-auto text-dark text-decoration-none">
           <span class="fs-1 ms-3 display-5 fw-bold text-white">RUPE</span>
         </a>
 
@@ -85,3 +82,11 @@
         </ul>
       </header>
     </div>
+    <script>
+    // Si el usuario presiona "Atrás" después de cerrar sesión, obliga al navegador a recargar desde el servidor
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || (window.performance && window.performance.getEntriesByType('navigation')[0]?.type === 'back_forward')) {
+            window.location.reload();
+        }
+    });
+</script>

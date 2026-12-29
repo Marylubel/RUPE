@@ -81,5 +81,42 @@
         });
     });
 </script>
+<?php if (!empty($_SESSION['aviso_modal'])): 
+    $aviso = $_SESSION['aviso_modal'];
+    unset($_SESSION['aviso_modal']);
+    $colorHeader = match($aviso['tipo'] ?? 'info') {
+        'success' => 'bg-success text-white',
+        'danger'  => 'bg-danger text-white',
+        'warning' => 'bg-warning text-dark',
+        default   => 'text-white'
+    };
+    $estiloHeader = ($aviso['tipo'] ?? '') === 'info' ? 'style="background-color: #0f4264;"' : '';
+?>
+<div class="modal fade" id="modalAvisoGlobalRUPE" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2 <?= $colorHeader ?>" <?= $estiloHeader ?>>
+                <h6 class="modal-title fw-bold mb-0"><?= htmlspecialchars($aviso['titulo'] ?? 'Aviso') ?></h6>
+                <button type="button" class="btn-close <?= ($aviso['tipo'] ?? '') === 'warning' ? '' : 'btn-close-white' ?> btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center py-3 px-3">
+                <p class="small mb-0 text-dark"><?= htmlspecialchars($aviso['mensaje'] ?? '') ?></p>
+            </div>
+            <div class="modal-footer border-0 pt-0 pb-3 justify-content-center">
+                <button type="button" class="btn btn-sm px-4 fw-bold text-white" style="background-color: #0f4264;" data-bs-dismiss="modal">Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const elAviso = document.getElementById('modalAvisoGlobalRUPE');
+        if (elAviso && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(elAviso).show();
+        }
+    });
+</script>
+<?php endif; ?>
+
 </body>
 </html>

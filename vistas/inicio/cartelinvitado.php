@@ -1,13 +1,13 @@
 <?php
     $folioFormateado = "RUPE-" . str_pad($reporte['id_reporte'], 4, '0', STR_PAD_LEFT);
-    $fotoMostrar = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/assets/fotos/Mascota.jpg');
+    $fotoMostrar = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE2/assets/fotos/Mascota.jpg');
 
     if (!empty($reporte['codigo_qr']) && str_ends_with($reporte['codigo_qr'], '.png') && file_exists($_SERVER['DOCUMENT_ROOT'] . $reporte['codigo_qr'])) {
         $imgSrcQR = $reporte['codigo_qr'];
     } else {
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $urlQR = "{$protocolo}://{$host}/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
+        $urlQR = "{$protocolo}://{$host}/RUPE2/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
         $imgSrcQR = (new \chillerlan\QRCode\QRCode())->render($urlQR);
     }
 ?>
@@ -27,7 +27,7 @@
                 <button type="button" onclick="window.print()" class="btn btn-outline-dark fw-bold">
                     Imprimir
                 </button>
-                <a href="/index.php" class="btn btn-secondary fw-bold">
+                <a href="/RUPE2/index.php" class="btn btn-secondary fw-bold">
                     Volver al Inicio
                 </a>
             </div>
@@ -100,7 +100,69 @@
                 </div>
             </div>
         </div>
-    </section>
+        <!-- VISTA PREVIA DE AVISTAMIENTOS E INVITACIÓN A CREAR CUENTA (NO SE IMPRIME) -->
+        <div class="mx-auto mt-4 no-print" style="max-width: 780px;">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0" style="color: #0f4264;">Actividad y Avistamientos del Folio</h5>
+                    <span class="badge rounded-pill" style="background-color: #0f4264;">
+                        <?= count($avisosSeguimiento ?? []) ?> registro(s)
+                    </span>
+                </div>
+
+                <div class="card-body p-4">
+                    <?php if (empty($avisosSeguimiento)): ?>
+                        <p class="text-muted small text-center mb-3">
+                            Aún no hay avistamientos registrados mediante el código QR de este folio.
+                        </p>
+                    <?php else: ?>
+                        <p class="small text-muted mb-3">
+                            Se han recibido los siguientes reportes ciudadanos vinculados a tu folio (vista previa limitada):
+                        </p>
+                        <div class="list-group mb-3">
+                            <?php foreach ($avisosSeguimiento as $av): ?>
+                                <div class="list-group-item bg-light border rounded mb-2 p-3">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <div>
+                                            <?php if ((int)$av['en_resguardo'] === 1): ?>
+                                                <span class="badge bg-success me-1">En resguardo ciudadano</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-secondary me-1">Avistamiento reportado</span>
+                                            <?php endif; ?>
+                                            <span class="small fw-semibold text-dark">
+                                                Zona: <?= htmlspecialchars(($av['nombre_colonia'] ?? 'Colonia registrada') . (!empty($av['nombre_municipio']) ? ', ' . $av['nombre_municipio'] : '')) ?>
+                                            </span>
+                                        </div>
+                                        <small class="text-muted">
+                                            <?= date('d/m/Y', strtotime($av['fecha'])) ?> • <?= substr($av['hora'], 0, 5) ?> hrs.
+                                        </small>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        <em>Ubicación exacta, comentarios y datos de contacto protegidos.</em>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- Banner de invitación a crear cuenta -->
+                    <div class="rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background-color: #eef6fb; border-left: 4px solid #0f4264;">
+                        <div style="flex: 1 1 320px;">
+                            <h6 class="fw-bold mb-1" style="color: #0f4264;">¿Quieres un mejor servicio y seguimiento completo?</h6>
+                            <p class="small text-muted mb-0">
+                                Crea tu cuenta gratuita en <strong>RUPE</strong> para ver el historial detallado de avistamientos, fotografías de evidencia, ubicación exacta, contacto directo y administrar todos los reportes de tus mascotas desde un solo lugar.
+                            </p>
+                        </div>
+                        <div>
+                            <a href="/RUPE2/index.php?c=registro" class="btn fw-bold text-white shadow-sm px-3" style="background-color: #0f4264;">
+                                Crear mi cuenta ahora
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>            
 </main>
 
 <style>

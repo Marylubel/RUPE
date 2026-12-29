@@ -6,9 +6,7 @@
     <meta name="description" content="">
     <meta name="author" content="Mark Otto, Jacob Thornton, and Bootstrap contributors">
     <meta name="generator" content="Hugo 0.84.0">
-    <title>Perfil</title>
-
-    <link rel="canonical" href="https://getbootstrap.com/docs/5.0/examples/headers/">    
+    <title>Perfil</title>    
 
     <!-- Bootstrap core CSS -->
 <link href="/RUPE2/assets/css/bootstrap.min.css" rel="stylesheet">
@@ -28,7 +26,6 @@
         }
       }
     </style>
-
     
     <!-- Custom styles for this template -->
     <link href="/RUPE2/assets/css/headers.css" rel="stylesheet">
@@ -56,3 +53,11 @@
       </ul>
     </header>
   </div>
+<script>
+    // Si el usuario presiona "Atrás" después de cerrar sesión, obliga al navegador a recargar desde el servidor
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || (window.performance && window.performance.getEntriesByType('navigation')[0]?.type === 'back_forward')) {
+            window.location.reload();
+        }
+    });
+</script>

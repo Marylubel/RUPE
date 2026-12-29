@@ -48,13 +48,24 @@
               <div>
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Se extravió tu mascota?</p>    
                 <p class="card-text text-muted" style="text-align: justify; line-height: 1.6;">
-                  Crea una cuenta en <strong>RUPE</strong> y levanta el reporte de extravío de tu mascota. Obten una ficha de búsqueda 
-                  con <strong>código QR</strong> que no muestra tus datos personales<br>
-                  También puedes probar la aplicación sin crear una cuenta. Ingresa con el botón <strong>"Levantar reporte de extravío sin cuenta"</strong>
+                  Crea una cuenta en <strong>RUPE</strong> y levanta el reporte de extravío de tu mascota y obten una ficha de búsqueda
+                  con <strong>código QR</strong> y no se muestran tus datos personales<br>
+                  También puedes probar la aplicación sin crear una cuenta. Ingresa con el botón <strong>"Levantar reporte de extravío Ciudadano"</strong>
                 </p>
               </div>
-              <div class="mt-4">
-                <a href="/RUPE2/index.php?c=reporteinvitado&a=Inicio" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #f72020;">Levantar Reporte de Extravío sin cuenta</a>
+              <div class="mt-4 d-flex gap-2">
+                <a href="/RUPE2/index.php?c=reporteinvitado&a=Inicio" 
+                   class="btn flex-fill fw-bold py-2 shadow-sm text-white d-flex align-items-center justify-content-center" 
+                   style="background-color: #f72020; font-size: 0.9rem;">
+                  Levantar Reporte Ciudadano
+                </a>
+                <button type="button" 
+                        class="btn flex-fill fw-bold py-2 shadow-sm d-flex align-items-center justify-content-center" 
+                        style="background-color: #75b0d7; color: #0f4264; font-size: 0.9rem;"
+                        data-bs-toggle="modal" 
+                        data-bs-target="#modalBuscarCartelInvitado">
+                  Ver Cartel por Folio
+                </button>
               </div>
             </div>
           </div>
@@ -68,17 +79,41 @@
               <div>
                 <p class="text-center fw-bold fs-5 mb-3" style="color: #0f4264;">¿Quieres saber si alguien ha visto a tu mascota?</p>    
                 <p class="card-text text-muted" style="text-align: justify; line-height: 1.6;">
-                  Entra al catálogo de mascotas vistas o resguardadas, en caso de encontrarla puedes levantar el reporte de extravío y obtener el folio de búsqueda.<br> 
-                  Con el folio podrás obtener más detalles de la mascota vista o en resguardo.<br>
-                  Ingresa con el botón <strong>"Registro de Avistamientos/Localizadas"</strong>
+                  Entra al catálogo de mascotas resguardadas, en caso de encontrarla puedes levantar el reporte de extravío y obtener el folio de búsqueda.<br> 
+                  Con el folio obtienes más detalles de la mascota en resguardo.<br>
+                  Ingresa con el botón <strong>"Registro de Localizadas"</strong>
                 </p>
               </div>
-              <a href="/RUPE2/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Registro de Avistamientos/Localizadas</a>
+              <a href="/RUPE2/index.php?c=localizacion&a=muro" class="btn w-100 fw-bold py-2 shadow-sm text-white" style="background-color:  #387BA7;">Registro de Localizadas</a>
             </div>
           </div>
         </div>   
       </div> 
     </div> 
   </div> 
+  <!-- Modal para ingresar el folio y abrir su cartel -->
+<div class="modal fade" id="modalBuscarCartelInvitado" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2 text-white" style="background-color: #0f4264;">
+                <h6 class="modal-title fw-bold mb-0">Recuperar Cartel QR</h6>
+                <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form action="/RUPE2/index.php" method="GET">
+                <div class="modal-body p-3">
+                    <input type="hidden" name="c" value="reporteinvitado">
+                    <input type="hidden" name="a" value="buscarCartel">
+                    <label for="folio_buscar_cartel" class="form-label small fw-semibold">Ingresa tu folio RUPE:</label>
+                    <input type="text" class="form-control text-uppercase" id="folio_buscar_cartel" name="folio" placeholder="Ej. RUPE-0001 o 1" required>
+                    <div class="form-text small">Te llevará directo a la vista previa y descarga en PDF de tu cartel.</div>
+                </div>
+                <div class="modal-footer border-0 pt-0 pb-3 justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm fw-bold px-3">Ver mi cartel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 </main>
 
