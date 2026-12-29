@@ -22,6 +22,8 @@ class CuentasusuControlador
 
     //AJAX para verificar si la contraseña actual es correcta
     public function verificarActual() {
+        //limpiar espacios o saltos de linea
+        if (ob_get_length()) ob_clean();
         header('Content-Type: application/json; charset=utf-8');
         if (!isset($_SESSION['id_usuario'])) {
             echo json_encode(['ok' => false, 'mensaje' => 'Sesión no válida']);
@@ -41,7 +43,7 @@ class CuentasusuControlador
     public function Inicio()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
         // Evita caché del navegador al usar el botón Atrás
@@ -64,11 +66,11 @@ class CuentasusuControlador
     public function guardarContrasena()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
 
-        $urlFormulario      = "/RUPE/index.php?c=cuentasusu&a=Inicio";
+        $urlFormulario      = "/RUPE2/index.php?c=cuentasusu&a=Inicio";
         $id_usuario         = $_SESSION['id_usuario'];
         $contrasena_actual  = $_POST['contrasena_actual'] ?? '';
         $contrasena_nueva   = $_POST['contrasena_nueva'] ?? '';
@@ -107,8 +109,8 @@ class CuentasusuControlador
        
         if ($this->modelo->actualizarContrasena($id_usuario, $contrasena_nueva)) {
             $destino = $this->Admin()
-                ? '/RUPE/index.php?c=perfiladministrador&a=Inicio'
-                : '/RUPE/index.php?c=perfilusuario&a=Inicio';
+                ? '/RUPE2/index.php?c=perfiladministrador&a=Inicio'
+                : '/RUPE2/index.php?c=perfilusuario&a=Inicio';
 
             $_SESSION['aviso_modal'] = [
                 'titulo'  => '¡Contraseña actualizada!',
@@ -131,7 +133,7 @@ class CuentasusuControlador
     public function eliminarCuenta()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
 
@@ -161,11 +163,11 @@ class CuentasusuControlador
                 'mensaje' => 'Tu cuenta ha sido dada de baja correctamente.',
                 'tipo'    => 'success'
             ];
-            header("Location: /RUPE/index.php");
+            header("Location: /RUPE2/index.php");
         } else {
             $destino = $this->Admin()
-                ? '/RUPE/index.php?c=perfiladministrador&a=Inicio'
-                : '/RUPE/index.php?c=perfilusuario&a=Inicio';
+                ? '/RUPE2/index.php?c=perfiladministrador&a=Inicio'
+                : '/RUPE2/index.php?c=perfilusuario&a=Inicio';
 
             $_SESSION['aviso_modal'] = [
                 'titulo'  => 'Error al dar de baja',
@@ -189,3 +191,4 @@ if (basename($_SERVER['SCRIPT_FILENAME']) === 'cuentasusu.php') {
         $controlador->Inicio();
     }
 }
+

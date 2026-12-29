@@ -3,6 +3,8 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+date_default_timezone_set('America/Mexico_City');
+
 
 require_once __DIR__ . "/../../vendor/autoload.php";
 require_once __DIR__ . "/../../modelos/usuarios/reportesusu.php";
@@ -23,22 +25,13 @@ class ReporteusuControlador
     {
         $this->modelo = new Reporteusu();
     }
-        private function sinCache()
-    {
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Cache-Control: post-check=0, pre-check=0", false);
-        header("Pragma: no-cache");
-        header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
-    }
 
     public function Inicio()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-
-        $this->sinCache();        
 
         $misMascotas  = $this->modelo->obtenerMascotasUsuario($_SESSION['id_usuario']);        
         $modelosPersonal = new Personal();
@@ -68,7 +61,7 @@ class ReporteusuControlador
                         'mensaje' => 'Este reporte ya fue cerrado como recuperado o no está disponible para edición.',
                         'tipo'    => 'warning'
                     ];
-                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
                     exit();
                 }
                 if (!empty($reporte['id_estado'])) {
@@ -87,17 +80,7 @@ class ReporteusuControlador
 
     public function procesarAjax()
     {
-        //limpia cualquier salto de línea, espacio o error antes del servidor
-        if (ob_get_length()) ob_clean();
-        //Respuestas JSON 
         header('Content-Type: application/json; charset=utf-8');
-
-        //validar sesión activa
-        if (!isset($_SESSION['id_usuario'])) {
-            echo json_encode([]);
-            exit;
-        }
-
         $action = $_GET['action'] ?? '';
         $modeloPersonal = new Personal();
 
@@ -119,14 +102,14 @@ class ReporteusuControlador
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id_usuario  = $_SESSION['id_usuario'] ?? null;
             if (!$id_usuario) {
-                header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+                header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
                 exit();
             }
 
             $id_reporte_edit = filter_input(INPUT_POST, 'id_reporte', FILTER_VALIDATE_INT);
             $urlRetorno = $id_reporte_edit
-                ? "/RUPE/controladores/usuarios/reportesusu.php?id={$id_reporte_edit}"
-                : "/RUPE/controladores/usuarios/reportesusu.php";
+                ? "/RUPE2/controladores/usuarios/reportesusu.php?id={$id_reporte_edit}"
+                : "/RUPE2/controladores/usuarios/reportesusu.php";
 
             //Validar subida de archivo y bloquea archivo que exceda 2MB
             if (empty($_POST) && empty($_FILES) && isset($_SERVER['CONTENT_LENGTH']) && $_SERVER['CONTENT_LENGTH'] > 0) {
@@ -201,7 +184,6 @@ class ReporteusuControlador
             $dtFecha = DateTime::createFromFormat('Y-m-d', $fecha);
             $fechaValida = $dtFecha && $dtFecha->format('Y-m-d') === $fecha;
 
-            //se indica a partir de que fecha serán validos los reportes, inicia el 01 de enero del 2026 hasta la fecha
             if (!$fechaValida || $fecha < '2026-01-01' || $fecha > date('Y-m-d')) {
                 $_SESSION['aviso_modal'] = [
                     'titulo' => 'Fecha inválida',
@@ -301,12 +283,12 @@ class ReporteusuControlador
                 }
 
                 $nombreFoto = "extravio_" . time() . "_" . uniqid() . "." . $tiposPermitidos[$tipoReal];
-                $directorio = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/reportes/";
+                $directorio = $_SERVER['DOCUMENT_ROOT'] . "/RUPE2/uploads/reportes/";
                 if (!is_dir($directorio)) {
-                    mkdir($directorio, 0777, true);
+                    mkdir($directorio, 0755, true);
                 }
                 if (move_uploaded_file($_FILES['foto']['tmp_name'], $directorio . $nombreFoto)) {
-                    $rutaFotoReporte = "/RUPE/uploads/reportes/" . $nombreFoto;
+                    $rutaFotoReporte = "/RUPE2/uploads/reportes/" . $nombreFoto;
                 }
             }
 
@@ -322,7 +304,7 @@ class ReporteusuControlador
                         'mensaje' => 'No es posible modificar un reporte cerrado o recuperado.',
                         'tipo'    => 'warning'
                     ];
-                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
                     exit();
                 }
                 $ok = $this->modelo->modificarReporteExtravio(
@@ -344,7 +326,7 @@ class ReporteusuControlador
                         'mensaje' => 'Los datos del reporte de extravío se actualizaron correctamente.',
                         'tipo'    => 'success'
                     ];
-                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
                     exit();
                 } else {
                     $_SESSION['aviso_modal'] = [
@@ -352,7 +334,7 @@ class ReporteusuControlador
                         'mensaje' => 'No se pudieron guardar los cambios del reporte',
                         'tipo'    => 'danger'
                     ];
-                    header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                    header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
                     exit();
                 }
             }
@@ -363,7 +345,7 @@ class ReporteusuControlador
                     'mensaje' => 'Esta mascota ya cuenta con un reporte de extravío activo. Puedes consultarlo o editarlo en "Mis Reportes".',
                     'tipo'    => 'warning'
                 ];
-                header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+                header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
                 exit();
             }
             // Registrar y obtener el id_reporte generado (Folio único)
@@ -383,15 +365,15 @@ class ReporteusuControlador
             if ($id_reporte) {
                 $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
                 $host      = $_SERVER['HTTP_HOST'] ?? 'localhost';
-                $urlQR     = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$id_reporte}";
+                $urlQR     = "{$protocolo}://{$host}/index.php?c=localizacion&a=Inicio&folio={$id_reporte}";
 
-                $dirQR = $_SERVER['DOCUMENT_ROOT'] . "/RUPE/uploads/qr/";
+                $dirQR = $_SERVER['DOCUMENT_ROOT'] . "/RUPE2/uploads/qr/";
                 if (!is_dir($dirQR)) {
-                    mkdir($dirQR, 0777, true);
+                    mkdir($dirQR, 0755, true);
                 }
                 $nombreArchivoQR = "qr_reporte_" . $id_reporte . ".png";
                 $rutaFisicaQR    = $dirQR . $nombreArchivoQR;
-                $rutaWebQR       = "/RUPE/uploads/qr/" . $nombreArchivoQR;
+                $rutaWebQR       = "/RUPE2/uploads/qr/" . $nombreArchivoQR;
 
                 // Constante compatible con chillerlan/php-qrcode v5
                 $opcionesQR = new QROptions([
@@ -414,7 +396,7 @@ class ReporteusuControlador
 
 
                 // Redirigir al cartel PDF con la carpeta /usuarios/ y &folio= corregidos
-                header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=cartel&folio=" . $id_reporte);
+                header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=cartel&folio=" . $id_reporte);
                 exit();
             } else {
                 $_SESSION['aviso_modal'] = [
@@ -432,26 +414,22 @@ class ReporteusuControlador
     public function verCartel()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-        $this->sinCache();
 
         $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
         $reporte = $folio ? $this->modelo->obtenerDetalleReporte($folio) : null;
 
-        //bloquea el acceso si cambia el estatus a mascota recuperada
-        $idDuenoRep = (int)($reporte['id_usuario_reporte'] ?? $reporte['id_usuario'] ?? 0);
-        $noSuReporte = ($idDuenoRep !== (int)$_SESSION['id_usuario']);
+        //****bloquea el acceso si cambia el estatus a mascota recuperada
         $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
-
-        if (!$reporte || $noSuReporte || $esRecuperado) {
+        if (!$reporte || $esRecuperado) {
             $_SESSION['aviso_modal'] = [
-                'titulo'  => 'Acceso no disponible',
-                'mensaje' => 'Esta ficha de búsqueda no esta disponible o no pertenece a tu cuenta.',
-                'tipo'    => 'warning'
+                'titulo'  => 'Reporte cerrado',
+                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
+                'tipo'    => 'info'
             ];
-            header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+            header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
         }
         require_once __DIR__ . "/../../vistas/inicio/encabezadoingreso.php";
@@ -462,46 +440,42 @@ class ReporteusuControlador
     public function descargarPdf()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
 
-        $this->sinCache();
-
         $folio = filter_input(INPUT_GET, 'folio', FILTER_VALIDATE_INT);
-        $reporte = $folio ? $this->modelo->obtenerDetalleReporte($folio) : null;
+        $reporte = $this->modelo->obtenerDetalleReporte($folio);
 
-        //Bloquea el acceso si no existe, no pertenece al usuario o cambia a recuperada.
-        $idDuenoRep = (int)($reporte['id_usuario_reporte'] ?? $reporte['id_usuario'] ?? 0);
-        $noSuReporte = ($idDuenoRep !== (int)$_SESSION['id_usuario']);
+        //******cambia el acceso a la descarga si la ficha cambia a recuperada.
         $esRecuperado = (($reporte['estado_reporte'] ?? '') === 'recuperado') || ((int)($reporte['estatus'] ?? 1) === 0);
-
-        if (!$reporte || $noSuReporte || $esRecuperado) {
+        if (!$reporte || $esRecuperado) {
             $_SESSION['aviso_modal'] = [
-                'titulo'  => 'Acceso no disponible',
-                'mensaje' => 'Esta  ficha de búsqueda no esta disponible o no pertenece al usuario.',
-                'tipo'    => 'warning'
+                'titulo'  => 'Reporte cerrado',
+                'mensaje' => 'Esta mascota ha sido recuperada, la ficha de búsqueda no esta disponible.',
+                'tipo'    => 'info'
             ];
-            header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+            header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
             exit();
         }
 
         $folioFormateado = "RUPE-" . str_pad($reporte['id_reporte'], 4, '0', STR_PAD_LEFT);
 
         //Convertir foto de mascota a Base64 para que Dompdf la incluya
-        $rutaWebFoto = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE/assets/fotos/Mascota.jpg');
+        $rutaWebFoto = !empty($reporte['foto']) ? $reporte['foto'] : (!empty($reporte['foto_mascota']) ? $reporte['foto_mascota'] : '/RUPE2/assets/fotos/Mascota.jpg');
         $rutaFisicaFoto = $_SERVER['DOCUMENT_ROOT'] . $rutaWebFoto;
         $srcFotoBase64 = '';
         if (file_exists($rutaFisicaFoto)) {
-            $ext = pathinfo($rutaFisicaFoto, PATHINFO_EXTENSION);
+            $ext = strtolower(pathinfo($rutaFisicaFoto, PATHINFO_EXTENSION));
+            $mime = ($ext === 'jpg') ? 'jpeg' : $ext;
             $dataFoto = base64_encode(file_get_contents($rutaFisicaFoto));
-            $srcFotoBase64 = "data:image/{$ext};base64,{$dataFoto}";
+            $srcFotoBase64 = "data:image/{$mime};base64,{$dataFoto}";
         }
 
         //Obtener el Código QR en Base64 
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-        $urlQR = "{$protocolo}://{$host}/RUPE/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
+        $urlQR = "{$protocolo}://{$host}/RUPE2/index.php?c=localizacion&a=Inicio&folio={$reporte['id_reporte']}";
 
         if (!empty($reporte['codigo_qr']) && str_ends_with($reporte['codigo_qr'], '.png') && file_exists($_SERVER['DOCUMENT_ROOT'] . $reporte['codigo_qr'])) {
             $dataQR = base64_encode(file_get_contents($_SERVER['DOCUMENT_ROOT'] . $reporte['codigo_qr']));
@@ -608,6 +582,8 @@ class ReporteusuControlador
         $dompdf->setPaper('letter', 'portrait');
         $dompdf->render();
 
+        //limpiar cualquier salto de linea o espacio en blanco
+        if (ob_get_length()) ob_end_clean();
         $nombreArchivo = "Cartel_{$folioFormateado}_" . preg_replace("/[^a-zA-Z0-9]/", "", $reporte['nombre_mascota'] ?? 'Mascota') . ".pdf";
         $dompdf->stream($nombreArchivo, ["Attachment" => true]);
         exit();
@@ -615,12 +591,9 @@ class ReporteusuControlador
     public function listar()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
-
-        $this->sinCache();
-
         $misReportes = $this->modelo->obtenerReportesUsuario($_SESSION['id_usuario']) ?? [];
 
         foreach ($misReportes as &$rep) {
@@ -636,15 +609,13 @@ class ReporteusuControlador
     public function cambiarEstado()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
         $id_reporte = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
         $estado     = ($_GET['estado'] ?? '') === 'recuperado' ? 'recuperado' : 'activo';
 
-        if ($id_reporte && $this->modelo->cambiarEstadoReporte($id_reporte, $_SESSION['id_usuario'], $estado)) {
-            //$msg = ($estado === 'recuperado') ? '¡Qué alegría! Reporte marcado como LOCALIZADO / RECUPERADO.' : 'El reporte volvió a estado EXTRAVIADO (activo).';
-            //echo "<script>alert('{$msg}'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
+        if ($id_reporte && $this->modelo->cambiarEstadoReporte($id_reporte, $_SESSION['id_usuario'], $estado)) {            
             $_SESSION['aviso_modal'] = [
                 'titulo'  => ($estado === 'recuperado') ? '¡Mascota recuperada!' : 'Reporte reactivado',
                 'mensaje' => ($estado === 'recuperado')
@@ -657,17 +628,16 @@ class ReporteusuControlador
                 'titulo'  => 'Error al actualizar',
                 'mensaje' => 'No se pudo actualizar el estado del reporte.',
                 'tipo'    => 'warning'
-            ];
-            //echo "<script>alert('No se pudo actualizar el estado.'); window.history.back();</script>";
+            ];            
         }
-        header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+        header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
         exit();
     }
 
     public function eliminar()
     {
         if (!isset($_SESSION['id_usuario'])) {
-            header("Location: /RUPE/index.php?c=iniciarsesion&a=Inicio");
+            header("Location: /RUPE2/index.php?c=iniciarsesion&a=Inicio");
             exit();
         }
         $id_reporte = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -676,22 +646,19 @@ class ReporteusuControlador
                 'titulo'  => 'Reporte eliminado',
                 'mensaje' => 'El reporte de extravío se eliminó correctamente.',
                 'tipo'    => 'success'
-            ];
-            //echo "<script>alert('Reporte eliminado correctamente.'); window.location.href='/RUPE/controladores/reportesusu.php?accion=listar';</script>";
+            ];           
         } else {
             $_SESSION['aviso_modal'] = [
                 'titulo'  => 'Error al eliminar',
                 'mensaje' => 'No se pudo eliminar el reporte seleccionado.',
                 'tipo'    => 'warning'
-            ];
-            //echo "<script>alert('No se pudo eliminar el reporte.'); window.history.back();</script>";
+            ];            
         }
-        header("Location: /RUPE/controladores/usuarios/reportesusu.php?accion=listar");
+        header("Location: /RUPE2/controladores/usuarios/reportesusu.php?accion=listar");
         exit();
     }
 }
-//Protege el bloque de ejecución final para que no se ejecute dos veces
-if (realpath(__FILE__) === realpath($_SERVER['SCRIPT_FILENAME'])) {
+
 $controlador = new ReporteusuControlador();
 
 if (isset($_GET['action'])) {
@@ -710,5 +677,4 @@ if (isset($_GET['action'])) {
     $controlador->guardar();
 } else {
     $controlador->Inicio();
-}
 }
