@@ -82,7 +82,7 @@
                              <button type="submit" class="btn btn-sm w-100 py-2 fw-bold text-dark shadow-sm" style="background-color: #75B0D7;">Registrar Usuario</button>
                          </div>
                          <div class="col-6">
-                             <a href="/RUPE/index.php?c=inicio" class="btn btn-outline-secondary btn-sm w-100 py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center">Regresar</a>
+                             <a href="/RUPE2/index.php?c=inicio" class="btn btn-outline-secondary btn-sm w-100 py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center">Regresar</a>
                          </div>
                      </div>
                  </div>
